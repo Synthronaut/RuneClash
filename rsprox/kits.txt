@@ -1,0 +1,24 @@
+Frontline|Barbarian|Crush armoured targets and cook on the march. Extra health buys time between meals.|Strength,Hitpoints,Slayer,Cooking,Attack|1339,1177,1101,1067,1635,1692|317x3,1511,526
+Frontline|Sword & Shield|Hold a narrow crossing in plate. Trade speed for a long blade and a sturdy kite.|Attack,Strength,Defence,Prayer,Smithing|1297,1195,1125,1077,1165,1635,1692|526,440
+Frontline|Vanguard|Press the attack with a fast scimitar. Your prayer potion keeps the push alive.|Attack,Strength,Defence,Prayer,Slayer|1327,1195,1125,1077,1165,1635,1692|2434,526
+Frontline|Chaplain|Fight beside the front line. Bury your bones and use prayer potions to keep your buffs up.|Prayer,Attack,Defence,Magic,Slayer|1424,1193,1105,1069,1635,1694|2434x2,526x3,564
+Marksmen|Range Tank|Cover the approach behind a kite shield. Extra health and a shield offset slower shots.|Ranged,Defence,Hitpoints,Herblore,Slayer|9179,1193,1133,1097,9141x120,1635,1692|249,227,221
+Marksmen|Scout|Run ahead in Graceful. Throw knives on the move and light fires to watch a route.|Agility,Magic,Firemaking,Fletching,Ranged|865x100,11850,11854,11856,1637,1692|1511x3,314x45
+Marksmen|Ranger|Kite monsters with an oak bow. Cut spare shafts and turn feathers into fresh arrows.|Ranged,Defence,Agility,Woodcutting,Fletching|843,884x150,1169,1129,1095,1635,1692|1511x2,314x60,40x60
+Marksmen|Outrider|Harass from range with throwing axes. Carry a second weapon for the fight up close.|Ranged,Agility,Attack,Slayer,Hunter|801x90,1175,1129,1095,1635,1692|1203,1607,1511,314x20
+Mystics|Mystic|Choose an elemental strike to match the fight. Your air staff stretches the rune supply.|Magic,Runecrafting,Prayer,Crafting,Herblore|1381,579,577,1011,1635,1694|558x120,555x180,554x180,557x180,562x80
+Mystics|Frostbinder|Bind a pursuer before retreating. Use the water staff and your runes to cast water strikes.|Magic,Agility,Defence,Runecrafting,Firemaking|1383,640,650,1635,1692|556x180,557x100,558x100,561x30,1511x2
+Mystics|Ember Sage|Burn through camps with fire strikes. Carry spare logs to light the way back.|Magic,Firemaking,Cooking,Slayer,Woodcutting|1387,2906,2908,1635,1692|556x220,558x110,1511x3,317x2
+Mystics|Gemwright|Set gems in gold and enchant your jewellery. Start one cosmic rune away from a second upgrade.|Crafting,Magic,Mining,Runecrafting,Smithing|1385,577,1011,1637,1692|1607,564,556x100,558x60,1755
+Wilds|Angler|Fish the ponds with a rod or net. Cook your first catch on a fire and share the rest.|Fishing,Cooking,Firemaking,Herblore,Agility|1237,1005,1095,1637,1692|303,309,314x50,307,313x30,317x3,1511,564
+Wilds|Forester|Cut logs with a steel axe. String a bow or spend the timber on a team fire.|Woodcutting,Firemaking,Fletching,Attack,Crafting|800x60,1129,1095,1635,1694|1353,1777,314x80,1511x2,564
+Wilds|Prospector|Mine the first iron vein with a steel pick. Arrive with ore for a defence plot.|Mining,Smithing,Attack,Strength,Defence|1203,1153,1101,1067,1635,1692|1269,440x2,2351,1607,564
+Wilds|Trapper|Hunt goblins with knives. Switch to a shortbow once your first batch of arrows is ready.|Hunter,Ranged,Fletching,Slayer,Agility|863x60,1167,1129,1095,1637,1692|841,52x45,314x45,40x45,564
+Workshop|Pioneer|Start a building from the first tick. Bring planks and extra timber to expand the courtyard.|Construction,Mining,Smithing,Woodcutting,Firemaking|1422,1129,1095,1637,1692|1511x3,960x2,4819x50,564
+Workshop|Apothecary|Mix guam with water and add an eye of newt. Pass spare attack potions to the front line.|Herblore,Farming,Crafting,Magic,Cooking|864x60,577,1011,1637,1694|1383,233,227x2,249x2,221x2,556x120,558x120,564
+Workshop|Fletcher|Make bows and arrows in the field. String a spare bow and prepare a second quiver.|Fletching,Crafting,Ranged,Woodcutting,Hunter|841,1129,1095,882x80,1637,1692|1511x2,1777,314x100,52x100,40x100,1733,1734x25,564
+Workshop|Siege Smith|Build an early defence or save the ore for the forge. Keep a warhammer ready between builds.|Smithing,Construction,Mining,Strength,Defence|1335,1101,1067,1635,1694|440x2,1511x2,2351,564
+Raiders|Reaver|Trade the shield for a two-handed swing. Cut through the first camps with a partner.|Strength,Attack,Slayer,Agility,Prayer|1311,1101,1067,1635,1692|121,526x2
+Raiders|Duelist|Strike with a dagger and use an early sapphire ring to punish incoming hits.|Attack,Agility,Strength,Thieving,Crafting|1217,1179,1129,1095,1637,1692|564,121,1511
+Raiders|Dragon Warden|Carry an anti-dragon shield into the highlands. Scout the ore veins before committing to a fight.|Defence,Attack,Prayer,Slayer,Mining|1295,1540,1105,1069,1635,1692|2434,526,1269
+Raiders|Quartermaster|Feed an expedition with fish and a campfire. Turn your first logs into a kitchen back at base.|Cooking,Fishing,Construction,Firemaking,Herblore|1203,1005,1095,1637,1694|317x3,335x2,1511x3,564,309,314x40

@@ -1,0 +1,6 @@
+gradle.projectsEvaluated {
+  gradle.rootProject.project(':game-server').tasks.named('shadowJar').configure {
+    destinationDirectory.set(new File(gradle.rootProject.projectDir,'../rsprox/colony'))
+  }
+}
+

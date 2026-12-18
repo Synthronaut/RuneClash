@@ -1,0 +1,2 @@
+# Keep source files byte-identical when moving between Windows and other systems.
+* -text
