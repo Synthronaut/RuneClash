@@ -104,6 +104,18 @@ The historical batches below have been included in source control. Check with ot
 The entries below preserve earlier observations. Their pending commit lists and lock notes are historical.
 
 ## 4. Handoff Log
+- **2026-12-19 02:00 PM (Gemini):** Wired **rev 243 Bosses & Endgame Gear** in the rev 243 sandbox (`upgrade/alter-243`; live rev 228 and all 6 Construction files untouched).
+  - **Bosses ([ColonyRev243BossesPlugin.kt](upgrade/alter-243/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyRev243BossesPlugin.kt)):** Registered `NpcCombatDef` stats, authentic `LootTable`s, and Gielinor spawns for **Yama (`14176`)** at Demonic Ruins (drops Oathplate helm/chestplate/platelegs + **Soulflame horn `30759`** + Rigour/Augury scrolls), **Doom of Mokhaiotl (`14707`)** in Deep Taverley (drops **Eye of Ayak `31113`**, **Confliction gauntlets `31106`**, **Avernic treads `31088`/`31097`**), **Branda the Fire Queen (`14148`)**, and **Eldric the Ice King (`14147`)** in Edgeville Dungeon (drop **Twinflame staff `30634`**, **Earthbound tecpatl `30957`**, Preserve/Piety scrolls).
+  - **Gear & Special Attacks:**
+    - `Eye of Ayak (31113)`: 3-tick powered magic wand (`CombatConfigs.kt`, `MagicCombatFormula.kt`, `MagicCombatStrategy.kt`), plus 50% spec lowering target Magic level (`ColonySpecialAttacksPlugin.kt`).
+    - `Confliction gauntlets (31106)`: +15% magic accuracy passive (`MagicCombatFormula.kt`).
+    - `Earthbound tecpatl (30957)`: double-hit melee attack (`MeleeCombatStrategy.kt`).
+    - `Soulflame horn (30759)`: 25% spec guaranteed-accuracy empowered strike (`ColonySpecialAttacksPlugin.kt`).
+  - **In-engine server tests (rev 243 sandbox, separate JVMs):** `ColonyRev243ContentTest` **3/3 PASS** (`43627`, 0 failures, 0 errors), `ColonySpecialAttackTest` **5/5 PASS** (`43619`, 0 failures, 0 errors).
+  - **Built sandbox server jar (copied cleanly; `ColonyLocal.jar` unchanged at `930F3E8A05F0B940F4010193757904D3967BEE4F184E100D833F5A3989ECEBE5`):**
+    - `upgrade/rsprox/colony/game-server-0.0.5-all.jar`: `78,503,216` bytes, SHA-256 `F944E2829A09F65DFBD49FBBD581B153CE35CF0CD0EECA3130F1131561D7D1DB`.
+  - **Live native client test:** Pending user play-test via `Play Survival 243 (Sandbox)`.
+  - **Remaining next steps:** (1) Colony Demand Orders & Physical Storage Ledger, (2) Stage 3 cutover after user live play-test sign-off.
 - **2026-12-19 01:55 PM (Gemini):** Implemented **World Map Auto-Run (with Agility shortcuts) & Base Emergency Recall (`> 150` tiles)** in the rev 243 sandbox (`upgrade/alter-243` and `upgrade/rsprox/colony`; live rev 228 and all 6 Construction files untouched).
   - **Server ([ColonyTravelAndRecall.kt](upgrade/alter-243/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyTravelAndRecall.kt)):** Bidirectional Agility shortcut registry (Falador wall lvl 5, Varrock tunnel lvl 21, Al Kharid stepping stone lvl 31, Lumbridge stile lvl 1, River Lum stepping stones lvl 15). Multi-hop waypoint auto-run (48-tile hops, auto-enables Run mode, checks Agility level & item requirements, awards Agility XP on traversal). Emergency Recall checks Chebyshev distance `> 150` from base anchor, prioritizes Teleport Tablet `8013` → Home spell `31` → Home Teleport `7` (when pad exists & out of combat), and falls back to overland auto-run with shortcuts.
   - **Wiring (`ColonyParty.kt`, `ColonyCommands.kt`, `GatheringMap.java`):** Added `"recall"` / `"autorun"` orders, `/recall` & `/autorun <x> <z>` commands, a `"Recall"` button in the World Map Settlement panel, and Shift-click on the World Map to auto-run the selected survivor.
