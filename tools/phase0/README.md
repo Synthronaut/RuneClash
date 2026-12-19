@@ -18,6 +18,7 @@ Run these commands in PowerShell from the project root. Replace RUN_ID with the 
 python -B tools/phase0/run.py build
 python -B tools/phase0/run.py verify
 python -B tools/phase0/run.py native --build RUN_ID --cases solo equal engine
+python -B tools/phase0/run.py native --build RUN_ID --cases equal control
 python -B tools/phase0/run.py native --build RUN_ID --cases save2 migration death2 invalid
 python -B tools/phase0/run.py report --build RUN_ID
 ```
@@ -31,7 +32,8 @@ python -B tools/phase0/run.py report --build RUN_ID
 | Server | Gradle discovers the Colony test suites and runs each in its own JVM. These call the server directly. A missing suite, skipped assertion, error or failure prevents a pass. |
 | menu | Opens the launcher, exercises founder and world creation, captures four screenshots and requires the menu completion marker. No login. |
 | solo | Checks one founder at (3222, 3218), 10/10 HP, trout and bronze axe. |
-| equal | Switches 1 → 2 → 1 by keyboard. Both survivors have 20/20 HP. Checks positions, food in slot zero and equipped weapons, including salmon and a shortbow on survivor 2. |
+| equal | Switches 1 → 2 → 1 by keyboard at 20/20 HP. Checks positions, food in slot zero, weapons and the selection token. Detaches the camera, starts a switch and checks that the plugin consumes inventory and world presses before acknowledgement, then verifies both kits again. |
+| control | Optional Phase 0.3 diagnostic. Issues one log target, changes focus, replays the old order file, watches the unselected worker and verifies delivery, stock and XP. |
 | engine | Uses test commands and a direct Drop action to stage Big bones at (3224, 3218). Steps aside, checks the native Take option, sends a mouse click through the game canvas, then checks the backpack and ground. No direct Take fallback. Potion, herb and magic checks also run. The report lists evidence of the transfer separately if a later assertion fails. |
 | save1, save2 | Creates a disposable world, performs actions, exits and verifies selected saved state in another client process. |
 | migration | Builds a synthetic v1 world from save1, loads it, checks the v3 result and compares the preserved v1 bytes. |
@@ -39,6 +41,17 @@ python -B tools/phase0/run.py report --build RUN_ID
 | invalid | Creates a malformed world, requires the rejection marker and checks the original file hash. |
 
 The optional `panels`, `persistence` and `persistence2` cases are outside the default run. Synthetic input can expose a failure in the test itself. Compare screenshots, positions and client and server logs before diagnosing gameplay. A successful staged pickup cannot establish that monster drops appear correctly, that all items work, or that behavior matches OSRS.
+
+## Phase 0.3 control evidence
+
+Build once, then run the `equal control` command above against that build. Search the Gradle log and the case-specific client logs for `ControlTrace`. The [control decision](../../SURVIVOR_CONTROL.md) explains the work-order goal and its limits.
+
+- The server case in `ColonySystemsAuditTest` simulates a gap in selection and a switch after the pickup handler accepts an action. It checks both inventories, observer inventory and the ground. Removing an actor at the end exercises stable IDs after a roster change.
+- The client checks include real plugin input handlers and a deliberate duplicate order. Consuming a press is evidence at the input boundary. Rejecting an old order is evidence for the sequenced file channel. Neither establishes behavior for an already transmitted native click delayed across a switch.
+- After a successful native control case, the runner automatically uses the disposable trio's status file to replay a delayed inventory token and a death-related roster change against the compiled client plugin. The replay simulates the client and calls the real status reader. Inspect `control/replay/replay.log`. It cannot establish how an actual fatal hit and a network packet interleave.
+- Record selected ID, worker ID, command sequence, acknowledgement, stock, delivery and XP. If an action affects the wrong survivor, isolate that case before expanding coverage.
+
+To investigate an intermittent `party.txt` publish failure, run `java tools/phase0/diagnostics/StatusProbe.java` with Java 21 from the project root. This standalone stress test uses its own temporary files and compares 1,000 atomic replacements before, during and after continuous reads. Its failure rate does not estimate the frequency in the game.
 
 ## Permanent death and optional recovery
 

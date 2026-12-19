@@ -47,11 +47,13 @@ Use [Play Survival.cmd](Play%20Survival.cmd) as the entry point. Follow [ColonyC
 
 ### Phase 0.2 handoff · December 19
 
-See the [coordination board](AGENT_SYNC.md) for the reconciled build and [testing guide](tools/phase0/README.md#permanent-death-and-optional-recovery) for the death acceptance matrix. The two clean builds matched and 32 server tests passed twice. The full client run had eight passes, one failure and one blocked check. Phase 0.3 remains pending.
+See the [coordination board](AGENT_SYNC.md) for the reconciled build and [testing guide](tools/phase0/README.md#permanent-death-and-optional-recovery) for the death acceptance matrix. The two clean builds matched and 32 server tests passed twice. The full client run had eight passes, one failure and one blocked check. The subsequent control audit is recorded below.
 
 Treat permanent death, voluntary movement, selective recovery and persistence as separate checks. Save and reopen a world where the player leaves everything. Separately test a player-directed recovery and reopen that world. Neither scenario revives the deceased. A failed approach cannot establish that memorials or saves are broken.
 
 ## 0.3 • Decide how control should work | hours 5–8
+
+**Decision.** Keep direct control of every survivor through one session. Personal queues, work priorities and shared production orders are requirements for later milestones. See [Survivor control and colony orders](SURVIVOR_CONTROL.md) for the 10,000-arrow planning example and [test instructions](tools/phase0/README.md#phase-03-control-evidence) for the audit.
 
 ### Why one person still needs several characters
 
@@ -59,8 +61,8 @@ The current game has one human connection. [ColonyRoster](alter/game-plugins/src
 
 | Design | What it gives us | Main cost | Phase 0 decision |
 |---|---|---|---|
-| One connection, direct control of any survivor | Existing switching, individual progression, offscreen work and continuity when the founder dies | Keep selection, camera and input in sync | Test this first |
-| One permanent leader with autonomous companions | Familiar direct control for the leader | Companions still need inventories, navigation, combat, orders and succession. Direct intervention becomes limited | Consider only if fixed leadership is desirable as a game rule |
+| One connection, direct control of any survivor | Existing switching, individual progression, offscreen work and continuity when the founder dies | Keep selection, camera and input in sync | Selected |
+| One permanent leader with autonomous companions | Familiar direct control for the leader | Companions still need inventories, navigation, combat, orders and succession. Direct intervention becomes limited | Ruled out by the requirement for direct control of everyone |
 | Swap everyone's data into a single body | One active avatar for the client | Pending actions, targets, damage, ownership, movement and death can follow the wrong survivor. Other bodies still need simulation | Avoid copying character state on selection |
 
 A leader can be the default selection without changing the underlying system. Autonomy is a separate choice. A survivor can continue an assigned task after the camera moves away.
@@ -71,7 +73,7 @@ A leader can be the default selection without changing the underlying system. Au
 
 The client already checks acknowledgement, selection, HP and camera readiness. Equal HP cannot establish whose backpack is visible. A click arriving during a switch is a **risk to reproduce**, not a confirmed explanation for any earlier failure.
 
-**Proposed control rules**
+**Control requirements**
 
 - Camera, menus and selection belong to the session. Inventory, position, interaction range, action queues, damage and rewards belong to a stable survivor ID. A change of row number must never transfer ownership.
 - Identify the survivor at the point an order is accepted. A delayed action either stays with that survivor or cancels for a recorded reason. It never migrates to the next selection. Never let the observer receive loot or take a turn as a fallback during a selection gap.

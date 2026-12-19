@@ -81,6 +81,8 @@ The existing [Pace.kt](alter/game-plugins/src/main/kotlin/org/alter/plugins/cont
 
 ## Autonomous work and the world map
 
+The [survivor control decision](SURVIVOR_CONTROL.md) keeps every survivor independently playable. The long-term goal is one production order that lets available workers organize gathering, processing, hauling and delivery themselves. The 10,000 mithril arrow example defines the intended result and the remaining work.
+
 The [live controls and limits](rsprox/colony/CONTROLS.md) describe the current Survival build. The rest of this section defines the design direction. Patrol is optional. Most independent time should go to production, construction, gathering, defence or an assigned expedition. Never use a fixed radius around home as the rule for where people are allowed to work.
 
 **Start with demand.** Set a colony target such as “keep 100 oak logs in storage.” With 60 stored and 15 already committed for delivery, only 25 remain to assign. Count delivered stock separately from reservations. Release reservations when a worker is reassigned, a path closes or a job fails.

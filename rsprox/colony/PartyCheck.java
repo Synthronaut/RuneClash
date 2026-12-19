@@ -1356,6 +1356,51 @@ final class PartyCheck {
         done.setRepeats(false);
         done.start();
     }
+    private long controlOrder;
+    private Path replay;
+    private boolean observedWorker;
+    private void controlTest(long now) throws java.io.IOException {
+        var plan=p.work.plans[0];
+        next=now+250;
+        switch(stage++){
+            case 0:
+                check(p.members.length==3 && p.selected==0 && plan.target()==0 && plan.stock()==0,"control fixture");
+                controlOrder=p.send("target",0,1);
+                check(controlOrder>0,"order submission");
+                break;
+            case 1:
+                if(p.ack<controlOrder && now-started<10000){stage--;break;}
+                check(p.ack>=controlOrder && plan.target()==1,"target not accepted");
+                System.out.println("ControlTrace accepted target=1 issuer="+p.members[0].id()+" sequence="+controlOrder);
+                press(KeyEvent.VK_3);next=now+1500;break;
+            case 2:
+                check(p.selected==2 && p.ack>controlOrder,"switch to third survivor");
+                String base=p.session+"-"+String.format(java.util.Locale.ROOT,"%012d",controlOrder);
+                replay=p.folder.resolve(base+".order");
+                var tmp=p.folder.resolve(base+".tmp");
+                Files.writeString(tmp,controlOrder+" target "+p.members[0].id()+" 0 1",StandardOpenOption.CREATE_NEW);
+                Files.move(tmp,replay,StandardCopyOption.ATOMIC_MOVE);
+                next=now+1300;break;
+            case 3:
+                check(!Files.exists(replay) && plan.target()==1,"duplicate order missing or executed");
+                System.out.println("ControlTrace stale sequence="+controlOrder+" consumed, ack="+p.ack+" target="+plan.target());
+                break;
+            case 4:
+                check(p.selected==2 && plan.target()==1,"focus or target changed");
+                if(!observedWorker && p.members[1].task().equals("Chopping")){
+                    observedWorker=true;
+                    System.out.println("ControlTrace chopping worker="+p.members[1].id()+" focus="+p.members[2].id());
+                }
+                if(plan.stock()==0 && now-started<90000){stage--;break;}
+                check(observedWorker && plan.stock()==1 && plan.carried()==0,"unselected worker delivery "+plan);
+                photo("control-delivery");
+                press(KeyEvent.VK_2);next=now+1700;break;
+            case 5:
+                check(p.selected==1 && c.getSkillExperience(Skill.WOODCUTTING)==100,"worker XP ownership");
+                check(plan.stock()==1 && plan.target()==1,"duplicate delivery");
+                result("PartyQA PASS control worker="+p.members[1].id()+" xp=100 stock=1");stage=-1;break;
+        }
+    }
     private void fixture(String mode,long now){
         if("solo".equals(mode)){
             check(p.members.length==1&&p.selected==0&&p.members[0].id()==1,"solo roster");
@@ -1364,12 +1409,30 @@ final class PartyCheck {
             check(item(InventoryID.INVENTORY,0)==333&&item(InventoryID.EQUIPMENT,3)==1351,"solo kit");
             photo("solo");stage=-1;result("PartyQA PASS solo");return;
         }
-        int i=stage==1?1:0;
+        int i=(stage==1 || stage==4)?1:0;
         check(p.members.length==2 && p.selected==i && p.members[i].id()==i+1,"equal roster");
         check(p.members[i].x()==3222&&p.members[i].y()==(i==0?3218:3221),"equal location");
         check(c.getRealSkillLevel(Skill.HITPOINTS)==20&&c.getBoostedSkillLevel(Skill.HITPOINTS)==20,"equal HP");
         check(item(InventoryID.INVENTORY,0)==(i==0?333:329)&&item(InventoryID.EQUIPMENT,3)==(i==0?1351:841),"equal kit "+stage);
-        if(stage==2){stage=-1;result("PartyQA PASS equal");return;}
+        check(c.getVarpValue(3999)==i+1,"wrong survivor sync token");
+        if(stage==2){press(KeyEvent.VK_D);stage++;next=now+1300;return;}
+        if(stage==3){
+            check(p.free,"camera did not detach");
+            var slot=c.getWidget(WidgetInfo.INVENTORY).getChild(0);
+            check(!slot.isHidden() && !slot.getBounds().isEmpty(),"backpack not visible");
+            var rect=slot.getBounds();
+            p.focus(1);
+            check(!p.free && !p.ready && p.waitFor>p.ack,"switch must wait for acknowledgement");
+            check(click((int)rect.getCenterX(),(int)rect.getCenterY()),"slot click escaped during switch");
+            check(click(c.getCanvasWidth()/2,c.getCanvasHeight()/2),"world click escaped during switch");
+            System.out.println("ControlTrace blocked slot and scene presses before ack="+p.ack+" requested="+p.waitFor);
+            stage++;next=now+1700;return;
+        }
+        if(stage==4){
+            check(p.selected==1 && !p.free,"camera failed to reattach");
+            press(KeyEvent.VK_1);stage++;next=now+1700;return;
+        }
+        if(stage==5){stage=-1;result("PartyQA PASS equal");return;}
         if(stage==1)photo("equal");
         press(stage==0?KeyEvent.VK_2:KeyEvent.VK_1);
         stage++;next=now+1800;
@@ -1407,6 +1470,7 @@ final class PartyCheck {
         try{
             check(p.ready,"not ready, slot="+p.selected+" ack="+p.ack+"/"+p.waitFor+" HP="+c.getBoostedSkillLevel(Skill.HITPOINTS)+"/"+c.getRealSkillLevel(Skill.HITPOINTS));
             String mode=System.getenv("COLONY_CHECK");
+            if(isolated && "control".equals(mode)){controlTest(now);return;}
             if("buildtabs".equals(mode)){tabTest(now);return;}
             if("solo".equals(mode)||"equal".equals(mode)){fixture(mode,now);return;}
             if("breach".equals(mode)||"repair".equals(mode)){breach(now,"repair".equals(mode));return;}

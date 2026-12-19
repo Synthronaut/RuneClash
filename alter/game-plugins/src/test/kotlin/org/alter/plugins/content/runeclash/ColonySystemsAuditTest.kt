@@ -11,6 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import net.rsprot.protocol.common.client.OldSchoolClientType
 import net.rsprot.protocol.game.incoming.buttons.If3Button
+import net.rsprot.protocol.game.incoming.objs.OpObj
 import net.rsprot.protocol.game.incoming.players.OpPlayerT
 import net.rsprot.protocol.game.outgoing.interfaces.IfSetText
 import net.rsprot.protocol.game.outgoing.misc.player.MessageGame
@@ -27,6 +28,8 @@ import org.alter.game.message.handler.OpPlayerTHandler
 import org.alter.game.model.PlayerUID
 import org.alter.game.model.Tile
 import org.alter.game.model.World
+import org.alter.game.message.handler.OpObjHandler
+import org.alter.game.model.entity.GroundItem
 import org.alter.game.model.entity.Client
 import org.alter.game.model.entity.Npc
 import org.alter.game.model.entity.Player
@@ -154,6 +157,63 @@ class ColonySystemsAuditTest {
             wood.close()
             settlement.close()
             roster.close()
+        }
+    }
+
+    @Test
+    fun `control - accepted pickup stays with its actor after a focus change`() {
+        val (obs, _) = createObserver()
+        val roster = ColonyRoster(world, ColonyNavigation(world))
+        val tile = Tile(3224, 3218, 0)
+        val drop = GroundItem(532, 1, tile, owner = null)
+        try {
+            fun member(id: Long, name: String, z: Int, food: Int): Player {
+                val profile = SurvivorProfile(id, name, "Scout", Skills.WOODCUTTING,
+                    listOf(Skills.WOODCUTTING, Skills.MINING), "founder", 0L)
+                return roster.spawn(SurvivorStart(profile, Tile(3222, z, 0), pack = listOf(Item(food)))).p
+            }
+            val a = member(41, "Rowan", 3218, 333)
+            val b = member(73, "Elin", 3221, 329)
+            fun select(id: Long) {
+                roster.select(id)
+                obs.controlledSurvivor = roster.current.p
+            }
+            fun counts() = listOf(a, b, obs).map { it.inventory.getItemCount(532) }
+            select(41)
+            tick()
+            assertEquals(a.getCurrentHp(), b.getCurrentHp())
+            world.spawn(drop)
+            assertTrue(world.isSpawned(drop))
+            val take = OpObj(532, tile.x, tile.z, false, 3)
+            obs.controlledSurvivor = null
+            OpObjHandler().consume(obs, take)
+            tick(3)
+            assertEquals(listOf(0, 0, 0), counts())
+            assertTrue(world.isSpawned(drop))
+            println("ControlTrace selection gap ignored Take, ground=1 packs[41,73,observer]=${counts()}")
+            select(41)
+            OpObjHandler().consume(obs, take)
+            assertTrue(world.isSpawned(drop), "Must switch before pickup completes")
+            select(73)
+            tick(15)
+            println("ControlTrace issued=41 focus=${roster.focus} ground=${world.isSpawned(drop)} packs[41,73,observer]=${counts()}")
+            assertEquals(listOf(1, 0, 0), counts())
+            assertFalse(world.isSpawned(drop))
+            assertEquals(73L, roster.focus)
+            assertEquals(1, a.inventory.getItemCount(333))
+            assertEquals(1, b.inventory.getItemCount(329))
+            select(41)
+            assertTrue(obs.controlledSurvivor === a)
+            roster.remove(41)
+            select(73)
+            assertNull(roster.find(41))
+            assertTrue(obs.controlledSurvivor === b)
+            assertEquals(0, b.inventory.getItemCount(532))
+        } finally {
+            obs.controlledSurvivor = null
+            if (world.isSpawned(drop)) world.remove(drop)
+            roster.close()
+            world.unregister(obs)
         }
     }
 

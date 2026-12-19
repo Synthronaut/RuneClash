@@ -14,7 +14,18 @@ Shared lightweight handoff file between **Gemini** and **ChatGPT / Codex**. Read
 
 ### Current handoff · December 19
 
-Phase 0.2 verification is complete. Phase 0.3 has not started. No gameplay change or deployment accompanied this reconciliation. The historical batches below have been included in source control. Check with other active writers before editing shared files.
+**Phase 0.3 decision.** Keep one session with independent survivors, direct control of anyone, personal queues, priorities and autonomous shared work. The [control plan](SURVIVOR_CONTROL.md) defines the requested 10,000 mithril arrow order and a proposed first 30-arrow demonstration. Production planning is future work. No gameplay change or deployment accompanied this audit.
+
+- The [control checks](tools/phase0/README.md#phase-03-control-evidence) extend the server suite to 33 cases. In the server trace, Take with no actor left the item on the ground. After a valid request under ID 41, focus moved to 73 before completion. Counts for 41, 73 and observer were 1, 0 and 0.
+- In native run `control-684cdfe`, Rowan issued a target of one log. The client switched to Briar in Varrock. A replay of sequence 1 after acknowledgement 2 did not increase the target. Elin delivered one log in Lumbridge and earned 100 Woodcutting XP. This demonstrates distant work on one specialized plan.
+- The equal-HP fixture blocked inventory and scene presses before acknowledgement after camera detachment. Its assertions passed but `control-684cdfe` recorded one failed status file replacement, making the overall equal case fail. An offline replay held input when the inventory token lagged and cleared stale input when the roster shrank during a switch. Live death timing and delayed native packets remain open.
+- The [Windows file diagnostic](tools/phase0/diagnostics/StatusProbe.java) reproduced AccessDeniedException during concurrent reads. Investigate party status publication before relying on it for additional commands. Preserve the distinction between file orders and native packets. No evidence yet ties this warning to the death approach failure.
+
+Final local run `control-64cdf5c` passed 33/33 server tests, both targeted native scenarios and the offline roster replay. It had no status write errors and four cache overlay warnings. The compiled game, launcher and plugin outputs matched `control-684cdfe`. This was a targeted repeat, not a rerun of the entire Phase 0.2 client suite. The earlier file warning remains open. Review the control decision before beginning Phase 0.4.
+
+### Phase 0.2 evidence before the control audit
+
+The historical batches below have been included in source control. Check with other active writers before editing shared files.
 
 - All 66 changed source and test files in `c42e691` matched the hashes from local run `1219-104806-9d01`. Two clean revision 228 builds matched all 21 output files. The same 32 server checks passed twice. The baseline includes Gemini's server batches and concurrent native Build tab work.
 - The default native run passed eight checks, failed the commanded approach after death and blocked the dependent reload. A repeat reproduced the movement failure. Elin remained idle at (3222, 3221) after a test click toward (3225, 3218). Rowan died at (3224, 3218). Trace the actual click target, camera, control acknowledgement and server movement before attributing a cause. No automatic rescue or looting is expected.

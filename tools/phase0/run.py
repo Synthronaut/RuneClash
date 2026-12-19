@@ -28,7 +28,7 @@ if TEST_PORT not in (44699, 44799):
 HIDDEN = getattr(sp, "CREATE_NO_WINDOW", 0)
 PROXY = HOME / ".rsprox/launcher/repository"
 LIB = HOME / ".runelite/repository2"
-MODES = ("menu", "solo", "equal", "engine", "save1", "save2", "migration", "death", "death2", "invalid", "panels", "persistence", "persistence2")
+MODES = ("menu", "solo", "equal", "engine", "save1", "save2", "migration", "death", "death2", "invalid", "panels", "persistence", "persistence2", "control")
 
 
 def now():
@@ -372,6 +372,23 @@ def legacy(src, dest):
     dest.write_text("".join(f"{k}={v}\n" for k,v in data.items()), encoding="utf-8")
 
 
+def replay_control(work, case):
+    """Feed a disposable status snapshot into the built plugin with a simulated client."""
+    guard(work)
+    folder=case/"replay"
+    folder.mkdir()
+    source=work/"tools/phase0/ControlReplay.java"
+    if not source.exists():
+        raise RuntimeError("Rebuild to include the offline control replay")
+    env=private_env(work,folder,"control")
+    cp=os.pathsep.join(map(str,(folder,work/"rsprox/colony/ColonyLocal.jar",LIB/"*")))
+    run([JDK/"bin/javac.exe","-proc:none","-encoding","UTF-8","-d",folder,"-cp",cp,source],
+        folder,folder/"compile.log",env)
+    code=run([JDK/"bin/java.exe","-cp",cp,"colony.ControlReplay",case/"party.txt"],
+             folder,folder/"replay.log",env,allow=True)
+    return code==0 and "ControlReplay PASS" in read(folder/"replay.log").splitlines()
+
+
 def suite(work, requested):
     import msvcrt
     guard(work)
@@ -420,6 +437,16 @@ def run_cases(work, requested):
                     dest.write_text("version=3\nticks=0\nclock=125\nroster=1,1\n", encoding="utf-8")
                     before=sha(dest)
             result=native(work,mode,folder,world)
+            if mode=="control" and result["status"]=="pass":
+                result["native_status"]="pass"
+                try:
+                    okay=replay_control(work,folder/mode)
+                    result["offline_replay"]="pass" if okay else "fail"
+                    if not okay:
+                        result.update(status="fail",reason="Native pass, offline roster replay failed")
+                except (RuntimeError,OSError,sp.SubprocessError) as exc:
+                    result.update(status="blocked",reason=f"Native pass, offline replay blocked. {exc}")
+                save(folder/mode/"result.json",result)
             if mode in ("migration","invalid"):
                 if mode=="migration":
                     backup=dest.with_name("world.v1.bak")
@@ -493,6 +520,8 @@ def report(work):
             extra=""
             if mode=="engine":
                 extra=" Big bones transfer "+("verified." if r.get("native_transfer") else "unverified.")
+            if r.get("offline_replay"):
+                extra+=f" [Offline roster replay]({prefix}/{mode}/replay/replay.log) {r['offline_replay']}."
             if "save_protected" in r:
                 extra+=" Original save bytes "+("preserved." if r["save_protected"] else "failed verification.")
             link=f"[{mode}]({prefix}/{mode}/result.json)" if (file.parent/mode/"result.json").exists() else mode
