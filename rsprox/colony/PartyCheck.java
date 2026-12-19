@@ -239,7 +239,7 @@ final class PartyCheck {
                 check(woodXp==7842+300&&p.members[0].task().equals("Idle"),"oak XP or work");
                 check(item(InventoryID.INVENTORY,2)==1511&&item(InventoryID.INVENTORY,4)==-1&&item(InventoryID.INVENTORY,5)==-1,"oak items");
                 photo("oak-delivered");
-                System.out.println("PartyQA PASS woodcutting");stage=-1;break;
+                result("PartyQA PASS woodcutting");stage=-1;break;
         }
     }
     int initialCells,farthest,crossRegion;
@@ -336,7 +336,7 @@ final class PartyCheck {
                 check(has("Briar")&&map.known(3211,3425),"offscreen travel / retained discovery");
                 System.out.println("PartyQA Varrock to Lumbridge "+briar);
                 photo("cross-region");
-                System.out.println("PartyQA PASS discovery distance="+farthest+" cells="+initialCells+" to "+map.cells.size()+" landmarks="+map.landmarks.size()+" stored="+plan.stock());
+                result("PartyQA PASS discovery distance="+farthest+" cells="+initialCells+" to "+map.cells.size()+" landmarks="+map.landmarks.size()+" stored="+plan.stock());
                 stage=-1;break;
         }
     }
@@ -480,7 +480,7 @@ final class PartyCheck {
                 photo("logout");
                 next=now+700;break;
             case 25:
-                System.out.println("PartyQA PASS ui");stage=-1;break;
+                result("PartyQA PASS ui");stage=-1;break;
         }
     }
     void save1Test(long now){
@@ -512,7 +512,7 @@ final class PartyCheck {
                 mapClick(109,300);next=now+1400;break;
             case 5:
                 check("World saved".equals(p.message),"save1 message="+p.message);
-                System.out.println("PartyQA PASS save1 cells="+p.work.cells.size()+" stock="+plan.stock());
+                result("PartyQA PASS save1 cells="+p.work.cells.size()+" stock="+plan.stock());
                 stage=-1;break;
         }
     }
@@ -533,7 +533,7 @@ final class PartyCheck {
             case 1:
                 int xp=c.getSkillExperience(Skill.WOODCUTTING);
                 check(xp==100,"save2 restored Elin WC xp="+xp);
-                System.out.println("PartyQA PASS save2 pos="+p.members[0].x()+","+p.members[0].y()+" stock="+plan.stock()+" elinXp="+xp+" cells="+p.work.cells.size());
+                result("PartyQA PASS save2 pos="+p.members[0].x()+","+p.members[0].y()+" stock="+plan.stock()+" elinXp="+xp+" cells="+p.work.cells.size());
                 stage=-1;break;
         }
     }
@@ -595,7 +595,7 @@ final class PartyCheck {
                 next=now+2000;break;
             case 10:
                 check(p.clock.totalDay()==savedClockTicks+1,"day increment "+savedClockTicks+" -> "+p.clock.totalDay());
-                System.out.println("PartyQA PASS time day="+p.clock.totalDay()+" phase="+p.clock.phase()+" time="+p.clock.minuteOfDay());
+                result("PartyQA PASS time day="+p.clock.totalDay()+" phase="+p.clock.phase()+" time="+p.clock.minuteOfDay());
                 stage=-1;break;
         }
     }
@@ -644,7 +644,7 @@ final class PartyCheck {
                 photo("chat-examine");
                 next=now+900;break;
             case 8:
-                System.out.println("PartyQA PASS chat msgs="+p.recentChat.size());
+                result("PartyQA PASS chat msgs="+p.recentChat.size());
                 stage=-1;break;
         }
     }
@@ -675,7 +675,7 @@ final class PartyCheck {
                 photo("weather-snow");
                 next=now+900;break;
             case 5:
-                System.out.println("PartyQA PASS weather current="+p.weather.current()+" next="+p.weather.next());
+                result("PartyQA PASS weather current="+p.weather.current()+" next="+p.weather.next());
                 stage=-1;break;
         }
     }
@@ -721,7 +721,7 @@ final class PartyCheck {
                 photo("prayer-unlock");
                 next=now+900;break;
             case 9:
-                System.out.println("PartyQA PASS loot rigour=unlocked");
+                result("PartyQA PASS loot rigour=unlocked");
                 stage=-1;break;
         }
     }
@@ -779,12 +779,17 @@ final class PartyCheck {
                 check(p.members[0].x()==3224&&p.members[0].y()==3218,"courtyard pos "+p.members[0]);
                 sendChat("/give 2436 1"); // Super attack (4)
                 sendChat("/give 199 1");  // Grimy guam leaf
-                sendChat("/testdrop 2098"); // Drop Big bones at 3224,3218
+                sendChat(isolated?"/give 532 1":"/testdrop 2098");
                 next=now+1200;break;
             case 2:
                 potSlot=findSlot(2436);
                 herbSlot=findSlot(199);
                 check(potSlot>=0&&herbSlot>=0,"potion or herb missing in pack");
+                if(isolated){
+                    int slot=findSlot(532);
+                    check(slot>=0,"bones missing from test backpack");
+                    c.menuAction(slot,WidgetInfo.INVENTORY.getId(),MenuAction.CC_OP_LOW_PRIORITY,7,532,"Drop","Big bones");
+                }
                 var invPot=c.getWidget(WidgetInfo.INVENTORY)!=null?c.getWidget(WidgetInfo.INVENTORY).getChild(potSlot):null;
                 check(invPot!=null&&!invPot.isHidden()&&!invPot.getBounds().isEmpty(),"invPot="+invPot+" tab="+c.getVarcIntValue(171));
                 interact(invPot,true);
@@ -806,6 +811,7 @@ final class PartyCheck {
                 next=now+1400;break;
             case 6:
                 check(item(InventoryID.INVENTORY,herbSlot)==249&&c.getSkillExperience(Skill.HERBLORE)>0,"herb clean failed");
+                check(findSlot(532)<0 && hasTileGroundItem(3224,3218,532),"bones not staged on the courtyard tile");
                 ground(3225,3218); // Step aside 1 tile
                 next=now+2000;break;
             case 7:
@@ -815,7 +821,10 @@ final class PartyCheck {
                 next=now+450;break;
             case 8:
                 MenuEntry[] hovered = c.getMenuEntries();
-                boolean hasTake = hovered.length > 0 && "Take".equals(hovered[hovered.length - 1].getOption());
+                // A menu entry's array position is not proof of what the client will actually click.
+                boolean hasTake = java.util.Arrays.stream(hovered).anyMatch(me ->
+                    "Take".equals(me.getOption()) && me.getIdentifier()==532 &&
+                    me.getType()==MenuAction.GROUND_ITEM_THIRD_OPTION);
                 if(!hasTake&&hoverStep<12){
                     int[][] offs={{0,0},{0,4},{0,-4},{-4,0},{4,0},{-4,4},{4,4},{0,8},{-8,4},{8,4},{-12,2},{12,2}};
                     int[] o=offs[hoverStep++];
@@ -827,11 +836,14 @@ final class PartyCheck {
                 System.out.println("PartyQA hovered@bones camMode="+c.getCameraMode()+" oculus="+c.getOculusOrbState()+" hasTake="+hasTake+" entries=["+ms+"]");
                 check(c.getCameraMode()==0 && c.getOculusOrbState()==0, "cameraMode/oculus non-zero");
                 check(hasTake, "native Take option missing on hover! entries=["+ms+"]");
+                check(findSlot(532)<0 && hasTileGroundItem(3224,3218,532),"pickup precondition");
                 photo("native-take-hover");
                 clickAtLastHover(); // Pure native left-click Take (no fallback!)
                 next=now+2500;break;
             case 9:
-                check(findSlot(532)>=0,"survivor failed to pick up Big bones via OpObj");
+                check(findSlot(532)>=0 && !hasTileGroundItem(3224,3218,532),
+                    "native left click did not transfer Big bones from ground to backpack");
+                System.out.println("PartyQA verified native Big bones transfer");
                 press(KeyEvent.VK_F6); // Switch to Magic tab
                 next=now+800;break;
             case 10:
@@ -863,7 +875,7 @@ final class PartyCheck {
                 photo("engine-fixes");
                 next=now+900;break;
             case 13:
-                System.out.println("PartyQA PASS engine pot=boosted herb=cleaned loot=taken magic=ok");
+                result("PartyQA PASS engine pot=boosted herb=cleaned loot=taken magic=ok");
                 stage=-1;break;
         }
     }
@@ -889,7 +901,7 @@ final class PartyCheck {
                     photo(mode+"-map");mapClick(133,187);break;
                 case 6:
                     check(p.members[count-1].manual()&&!p.members[0].manual(),"targeted stop");
-                    System.out.println("PartyQA PASS "+mode+" id="+p.members[p.selected].id());stage=-1;break;
+                    result("PartyQA PASS "+mode+" id="+p.members[p.selected].id());stage=-1;break;
             }
             return;
         }
@@ -897,7 +909,7 @@ final class PartyCheck {
             check(p.members.length==2&&p.selected==1&&p.members[1].id()==2,"restored focus");
             check(p.encounter[0].equals("RECRUITED")&&item(InventoryID.INVENTORY,0)==303,"restored recruit");
             check(p.work.plans[0].stock()==1,"restored stock");
-            System.out.println("PartyQA PASS founder2 "+p.members[1]);stage=-1;return;
+            result("PartyQA PASS founder2 "+p.members[1]);stage=-1;return;
         }
         switch(stage++){
             case 0:
@@ -938,7 +950,7 @@ final class PartyCheck {
                 photo("fisher");p.send("save",0,0);break;
             case 10:
                 check(p.message.equals("World saved"),"recruit save "+p.message);
-                System.out.println("PartyQA PASS founder "+p.members[0]+" "+p.members[1]);stage=-1;break;
+                result("PartyQA PASS founder "+p.members[0]+" "+p.members[1]);stage=-1;break;
         }
     }
     private void buildButton(){
@@ -965,7 +977,7 @@ final class PartyCheck {
         if(mode.equals("build2")){
             check(hasStandard() && b.revision>=2,"missing restored standard");
             check(sceneTile(3225,3219).getWallObject()!=null,"missing restored wall");
-            photo("build-reload");System.out.println("PartyQA PASS build2");stage=-1;return;
+            photo("build-reload");result("PartyQA PASS build2");stage=-1;return;
         }
         switch(stage++){
             case 0:
@@ -998,7 +1010,7 @@ final class PartyCheck {
             case 12:
                 check(p.work.view!=null,"map");photo("build-map");mapClick(60,45);next=now+1900;break;
             case 13:check(b.open&&b.planning&&p.work.view==null,"map shortcut");press(KeyEvent.VK_ESCAPE);break;
-            case 14:check(!b.open&&!p.paused,"exit planning");System.out.println("PartyQA PASS build");stage=-1;break;
+            case 14:check(!b.open&&!p.paused,"exit planning");result("PartyQA PASS build");stage=-1;break;
         }
     }
     void deathTest(long now){
@@ -1028,6 +1040,10 @@ final class PartyCheck {
                 ground(3225,3218);
                 next=now+2000;break;
             case 3:
+                if(!p.fallen[0].visited() && now-started<14000){stage--;next=now+500;break;}
+                if(!p.fallen[0].visited())photo("death-approach");
+                check(Math.abs(p.members[0].x()-3224)<=2 && Math.abs(p.members[0].y()-3218)<=2,
+                    "survivor did not reach body after switch: "+p.members[0]);
                 check(p.fallen.length==1 && p.fallen[0].visited(),"body visit not recorded "+p.fallen[0]);
                 check(hasChat("visited Rowan's body at (3224, 3218)"),"visit memorial chat missing: "+p.recentChat);
                 c.menuAction(3224-c.getBaseX(),3218-c.getBaseY(),MenuAction.GROUND_ITEM_THIRD_OPTION,526,0,"Take","Bones");
@@ -1055,7 +1071,7 @@ final class PartyCheck {
                 next=now+1500;break;
             case 7:
                 check("World saved".equals(p.message),"death save "+p.message);
-                System.out.println("PartyQA PASS death fallen="+p.fallen[0]);
+                result("PartyQA PASS death fallen="+p.fallen[0]);
                 stage=-1;break;
         }
     }
@@ -1078,7 +1094,7 @@ final class PartyCheck {
                 check(p.fallen[1].name().equals("Elin") && p.fallen[1].cause().equals("Died to poison"),
                     "poison cause mismatch "+p.fallen[1]);
                 check(hasChat("Died to poison"),"poison death chat missing: "+p.recentChat);
-                System.out.println("PartyQA PASS death2 cause="+p.fallen[1].cause());
+                result("PartyQA PASS death2 cause="+p.fallen[1].cause());
                 stage=-1;break;
         }
     }
@@ -1210,7 +1226,7 @@ final class PartyCheck {
                 next=now+1600;break;
             case 14:
                 check("World saved".equals(p.message),"persistence save "+p.message);
-                System.out.println("PartyQA PASS persistence wild="+pWildX+","+pWildY+" base="+pBaseX+","+pBaseY);
+                result("PartyQA PASS persistence wild="+pWildX+","+pWildY+" base="+pBaseX+","+pBaseY);
                 stage=-1;break;
         }
     }
@@ -1247,7 +1263,7 @@ final class PartyCheck {
                 check(!hasTileObject(pBaseX,pBaseY,pBaseId) && !hasTileObject(pBaseX,pBaseY,1342),
                     "claimed-base tree must NEVER regrow after 1 year");
                 try{Files.deleteIfExists(p.folder.resolve("qa-persistence.txt"));}catch(Exception ignored){}
-                System.out.println("PartyQA PASS persistence2");
+                result("PartyQA PASS persistence2");
                 stage=-1;break;
         }
     }
@@ -1273,7 +1289,7 @@ final class PartyCheck {
                 interact(c.getWidget(WidgetInfo.INVENTORY).getChild(findSlot(8013)),false);next=now+3400;break;
             case 8:
                 check(findSlot(8013)<0 && p.members[0].x()==p.build.pad.x && p.members[0].y()==p.build.pad.y,"tablet failed "+p.recentChat);
-                System.out.println("PartyQA PASS tablet");stage=-1;break;
+                result("PartyQA PASS tablet");stage=-1;break;
         }
     }
     private void wallOrder(String op){
@@ -1299,7 +1315,7 @@ final class PartyCheck {
                     wallOrder("remove");next=now+1700;break;
                 case 4:
                     check(p.build.revision==6 && c.getItemContainer(InventoryID.INVENTORY).count(52)==15,"duplicate salvage");
-                    System.out.println("PartyQA PASS repair");stage=-1;break;
+                    result("PartyQA PASS repair");stage=-1;break;
             }
             return;
         }
@@ -1314,12 +1330,51 @@ final class PartyCheck {
             case 5:check(p.paused&&!p.build.open,"prior pause lost");p.send("pause",0,0);wallOrder("strike");break;
             case 6:check(p.build.revision==3 && liveWall(),"partial damage "+p.message);wallOrder("strike");break;
             case 7:check(p.build.revision==4 && !liveWall(),"breach "+p.message);photo("breach");
-                System.out.println("PartyQA PASS breach");stage=-1;break;
+                result("PartyQA PASS breach");stage=-1;break;
         }
+    }
+    // Only the isolated runner requests a result file and automatic client exit.
+    private final boolean isolated="1".equals(System.getenv("RC_PHASE0"));
+    private boolean recorded;
+    private void result(String message){
+        System.out.println(message);
+        if(!isolated || recorded)return;
+        recorded=true;
+        try{
+            var location=PartyCheck.class.getProtectionDomain().getCodeSource().getLocation();
+            var runtime=ProcessHandle.current();
+            var data=java.util.List.of(message,
+                Path.of(location.toURI()).toAbsolutePath().toString(),
+                System.getProperty("user.home"),Long.toString(runtime.pid()),
+                runtime.info().startInstant().orElseThrow().toString());
+            Files.write(p.folder.resolve("result.tmp"),data);
+            Files.move(p.folder.resolve("result.tmp"),p.folder.resolve("result.txt"),StandardCopyOption.ATOMIC_MOVE);
+        }catch(Exception e){e.printStackTrace();}
+        javax.swing.Timer done=new javax.swing.Timer(2000,e->System.exit(0));
+        done.setRepeats(false);
+        done.start();
+    }
+    private void fixture(String mode,long now){
+        if("solo".equals(mode)){
+            check(p.members.length==1&&p.selected==0&&p.members[0].id()==1,"solo roster");
+            check(p.members[0].x()==3222&&p.members[0].y()==3218,"solo location");
+            check(c.getRealSkillLevel(Skill.HITPOINTS)==10&&c.getBoostedSkillLevel(Skill.HITPOINTS)==10,"solo HP");
+            check(item(InventoryID.INVENTORY,0)==333&&item(InventoryID.EQUIPMENT,3)==1351,"solo kit");
+            photo("solo");stage=-1;result("PartyQA PASS solo");return;
+        }
+        int i=stage==1?1:0;
+        check(p.members.length==2 && p.selected==i && p.members[i].id()==i+1,"equal roster");
+        check(p.members[i].x()==3222&&p.members[i].y()==(i==0?3218:3221),"equal location");
+        check(c.getRealSkillLevel(Skill.HITPOINTS)==20&&c.getBoostedSkillLevel(Skill.HITPOINTS)==20,"equal HP");
+        check(item(InventoryID.INVENTORY,0)==(i==0?333:329)&&item(InventoryID.EQUIPMENT,3)==(i==0?1351:841),"equal kit "+stage);
+        if(stage==2){stage=-1;result("PartyQA PASS equal");return;}
+        if(stage==1)photo("equal");
+        press(stage==0?KeyEvent.VK_2:KeyEvent.VK_1);
+        stage++;next=now+1800;
     }
     void tick(){
         if(stage>=0&&"invalid".equals(System.getenv("COLONY_CHECK"))&&p.members.length==0&&p.message.startsWith("Load failed")){
-            System.out.println("PartyQA PASS invalid "+p.message);stage=-1;return;
+            result("PartyQA PASS invalid "+p.message);stage=-1;return;
         }
         if(stage<0||!p.active)return;
         long now=System.currentTimeMillis();
@@ -1329,18 +1384,19 @@ final class PartyCheck {
         try{
             check(p.ready,"not ready, slot="+p.selected+" ack="+p.ack+"/"+p.waitFor+" HP="+c.getBoostedSkillLevel(Skill.HITPOINTS)+"/"+c.getRealSkillLevel(Skill.HITPOINTS));
             String mode=System.getenv("COLONY_CHECK");
+            if("solo".equals(mode)||"equal".equals(mode)){fixture(mode,now);return;}
             if("breach".equals(mode)||"repair".equals(mode)){breach(now,"repair".equals(mode));return;}
             if("tablet".equals(mode)){tablet(now);return;}
             if("migration".equals(mode)){
                 check(p.members.length==3 && p.members[0].id()==1 && p.members[0].x()==3225 && p.members[0].y()==3218,"roster migration");
                 check(p.work.plans[0].stock()==1 && p.build.origin==null && p.build.revision==0,"migration home or stock");
                 check(item(InventoryID.INVENTORY,2)==1511 && c.getRealSkillLevel(Skill.WOODCUTTING)==25,"migration backpack or XP");
-                System.out.println("PartyQA PASS migration");stage=-1;return;
+                result("PartyQA PASS migration");stage=-1;return;
             }
             if("masonry".equals(mode)){
                 if(stage++==0){p.send("masonry",0,0);next=now+2600;return;}
                 check("Masonry passed".equals(p.message),p.message);
-                System.out.println("PartyQA PASS masonry");stage=-1;return;
+                result("PartyQA PASS masonry");stage=-1;return;
             }
             if("build".equals(mode)||"build2".equals(mode)){building(now,mode);return;}
             if("four".equals(mode)||"ten".equals(mode)||"founder".equals(mode)||"founder2".equals(mode)){
@@ -1495,9 +1551,9 @@ final class PartyCheck {
             case 35:
                 panels(0,1277,-1,20);
                 check(item(InventoryID.INVENTORY,1)==1351,"Rowan's axe");
-                System.out.println("PartyQA PASS");stage=-1;break;
+                result("PartyQA PASS");stage=-1;break;
             }
-        }catch(Throwable ex){System.out.println("PartyQA FAIL stage="+stage+" "+ex);stage=-1;}
+        }catch(Throwable ex){result("PartyQA FAIL stage="+stage+" "+ex);stage=-1;}
     }
 }
 

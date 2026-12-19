@@ -14,7 +14,8 @@ import javax.swing.*;
 public class ColonyClient {
     static final Path HERE = Path.of("").toAbsolutePath();
     static final Path ALTER = HERE.resolve("../../alter").normalize();
-    static final int PORT = 43597;
+    static final int PORT = "1".equals(System.getenv("COLONY_TEST"))
+        ? Integer.getInteger("colony.test.port",43597) : 43597;
     static final Path PID = HERE.resolve("colony.pid");
     private static JWindow progress;
     private static ColonyMenu menu;
@@ -195,7 +196,7 @@ public class ColonyClient {
         }catch(Throwable e){
             update(null);
             e.printStackTrace();
-            if(args.length==0)JOptionPane.showMessageDialog(null,"Could not open Survival. "+e.getMessage()+"\nDetails are in rsprox/colony/client.log.","RuneClash",JOptionPane.ERROR_MESSAGE);
+            if(args.length==0 && !"1".equals(System.getenv("COLONY_TEST")))JOptionPane.showMessageDialog(null,"Could not open Survival. "+e.getMessage()+"\nDetails are in rsprox/colony/client.log.","RuneClash",JOptionPane.ERROR_MESSAGE);
             System.exit(1);
         }
     }

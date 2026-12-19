@@ -1,0 +1,15 @@
+gradle.projectsEvaluated {
+    gradle.rootProject.allprojects { project ->
+        project.tasks.withType(AbstractArchiveTask).configureEach {
+            preserveFileTimestamps = false
+            reproducibleFileOrder = true
+        }
+        project.tasks.withType(Test).configureEach {
+            // Each suite boots an Alter world. Release the test port between suites.
+            forkEvery = 1
+            maxParallelForks = 1
+            systemProperty 'colony.test.port', System.getProperty('phase0.test.port','44699')
+            systemProperty 'user.home', new File(gradle.rootProject.projectDir.parentFile, 'test-home').absolutePath
+        }
+    }
+}

@@ -63,7 +63,11 @@ class ColonyCoreMechanicsTest {
             val server = Server()
             server.startServer(Paths.get("../data/api.yml"))
             val tempProps = Files.createTempFile("colony-test-", ".yml").also { it.toFile().deleteOnExit() }
-            val yml = Files.readString(Paths.get("../colony.yml")).replace("game-port: 43597", "game-port: 43599")
+            val testPort = Integer.getInteger("colony.test.port", 43599)
+            val portLine = Regex("(?m)^game-port: [0-9]+")
+            val source = Files.readString(Paths.get("../colony.yml"))
+            require(portLine.findAll(source).count() == 1)
+            val yml = source.replace(portLine, "game-port: $testPort")
             Files.writeString(tempProps, yml)
             world = server.startGame(
                 filestore = Paths.get("../data/cache"),

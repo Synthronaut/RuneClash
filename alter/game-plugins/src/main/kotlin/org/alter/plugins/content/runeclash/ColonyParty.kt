@@ -62,6 +62,10 @@ internal class ColonyParty(private val observer:Player) {
         val mode=if(qa)System.getenv("COLONY_CHECK").orEmpty() else "founder"
         val start=when(mode){
             "founder","founder2","recruit","recruit2","invalid","solo" -> listOf(FounderFactory.create(saveDir))
+            "equal" -> FounderFactory.fixture(2).let { (a,b) ->
+                // QA only. Identical Hitpoints must not hide a stale backpack after a switch.
+                listOf(a,b.copy(xp=b.xp+(3 to a.xp.getValue(3))))
+            }
             "four" -> FounderFactory.fixture(4)
             "ten" -> FounderFactory.fixture(10)
             else -> FounderFactory.fixture(3)
