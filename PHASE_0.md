@@ -45,6 +45,12 @@ Use [Play Survival.cmd](Play%20Survival.cmd) as the entry point. Follow [ColonyC
 
 **Exit evidence** One build record that connects every result to the tested code. Mark an unavailable check as blocked with its reason.
 
+### Phase 0.2 handoff · December 19
+
+See the [coordination board](AGENT_SYNC.md) for the reconciled build and [testing guide](tools/phase0/README.md#permanent-death-and-optional-recovery) for the death acceptance matrix. The two clean builds matched and 32 server tests passed twice. The full client run had eight passes, one failure and one blocked check. Phase 0.3 remains pending.
+
+Treat permanent death, voluntary movement, selective recovery and persistence as separate checks. Save and reopen a world where the player leaves everything. Separately test a player-directed recovery and reopen that world. Neither scenario revives the deceased. A failed approach cannot establish that memorials or saves are broken.
+
 ## 0.3 • Decide how control should work | hours 5–8
 
 ### Why one person still needs several characters
@@ -91,28 +97,28 @@ Keep **availability** (missing data, data present but disconnected, unhandled, s
 
 ### Starting evidence from this review
 
-The [existing report](alter/game-plugins/build/test-results/test/TEST-org.alter.plugins.content.runeclash.ColonyCoreMechanicsTest.xml) records seven passing server tests, zero skipped. I inspected that report and source. I did not rerun the tests or the game. The test client captures outgoing messages. The tests call handlers directly and do not exercise the complete live party or real mouse path. The [controls handoff](rsprox/colony/CONTROLS.md#L170) describes earlier native checks. Keep those as historical evidence until repeated on the recorded build.
+The original review had only seven server checks. The December 19 handoff supersedes that count. Direct server calls and native clicks provide different evidence. Keep them separate.
 
 | Priority and family | Evidence or gap | Next decisive test |
 |---|---|---|
 | P0 • Selection and ownership | One session, independent players. Selection and native actions travel separately. | Switch during movement, pickup and eating. Check both characters and the ground after each event. |
-| P0 • Save and reload | [ColonySave](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonySave.kt#L64) omits living survivors' floor and restores floor 0 at line 135. Ground records are capped at 3,000 at line 54. | Save one upstairs and one outside. Check positions, focus, inventory, equipment and jobs on reload. Probe 2,999 / 3,000 / 3,001 records and malformed saves in disposable fixtures only. |
+| P0 • Save and reload | The server passed a plane 1 and 3,005 ground items check. Native save, reload, migration and malformed save checks passed on separate fixtures. | Repeat the large upstairs case in the client. Verify focus, positions, items and jobs. |
 | P0 • Item conservation | Server test gains one bowl, pot, table knife, jug and floor knife in specific cases. | Click through the native scene. Count inventory plus ground before and after. Test a wall, full pack, partial stack, repeated click, simultaneous claims, cancellation, death loot and reload. |
 | P0 • Pause and death | [Orders](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyParty.kt#L458) and [settlement planning](alter/game-server/src/main/kotlin/org/alter/game/service/GameService.kt#L182) gate different work. Full safety is unproven. | Record movement, damage, projectiles, poison, timers, NPCs, jobs and clock for 20 ticks under each mode. Ensure resume fires nothing twice. Record whether combat pause is safe before relying on it. |
 | P1 • Movement and access | Server test checks one staircase and selected door changes. [Fallbacks](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyWorldObjectsPlugin.kt#L57) infer door pairs and landings. [Automation](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyNavigation.kt#L25) rejects upper floors. | From both sides open, walk through, close and verify blockage. Test both door halves, a gate, ladder, stairs, blocked landing and return trip. Compare manual and worker routes. |
-| P1 • Static loot | [Placement data](alter/data/cfg/spawns/item_spawns.yml) contains 1,981 rows. I found 12 explicit [plugin placements](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/areas/lumbridge/spawns/SpawnPlugin.kt#L65) and no confirmed loader for the larger file. | Trace source, loaded count, duplicates, an outside-area sample, expiry, depletion and reload. A missing spawn and a failed pickup need separate diagnoses. |
-| P1 • Prayer | The altar test verifies 2/10 → 10/10. The full-points animation is a confirmed code discrepancy against the requested behavior. | Run the ordinary altar cases below. Check bone offering separately. |
+| P1 • Static loot | The server indexed 1,963 unique placements across 1,301 chunks. | Sample outside the starting area. Check depletion, duplicate prevention, expiry and reload independently of Take. |
+| P1 • Prayer | Depleted, full and boosted altar cases passed on the server. | Repeat in the native client and check bone offering separately. |
 | P1 • NPCs and UI | Existing checks cover Hans's Age option, Cook dialogue and direct shop opening. | Start dialogue with a real click, advance it, switch focus, cancel, leave range and resume. Never redirect an answer to the wrong survivor. |
 | P1 • Inventory and combat | Equipment, food, potions, ammo, spell and combat paths exist. Broad correctness remains unknown. | Equip, unequip with a full backpack, eat at full and low HP, deplete ammo or runes, change target, interrupt and reload. Check costs, timing and actor. |
 | P1 • Colony work | [Woodcutting](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyWoodcutting.kt#L28) has two log plans and a fixed store. The Draynor encounter has saved stages. | Keep one worker hauling while the other travels. Cancel and resume, block a route, recruit once, reload, verify no duplicate cost or reward. |
 | P2 • Production and building | Specific water and dough checks passed. Other gathering, processing, claims and walls need current evidence. | Sample one source → tool → material → product path. Test requirements, interrupted work and resource counts. Check collision and restoration for one existing wall. |
-| Required later • Give and swap | [TradingPlugin](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/mechanics/trading/TradingPlugin.kt#L52) expects reciprocal requests. That does not establish a one-person survivor handoff. | Audit reusable inventory operations and agree on the cases below. No new trading UI or feature work in Phase 0. |
+| P1 • Give and swap | Server checks passed for handoff, partial stacks, doses and full-pack swaps. | Verify player-directed transfers in the native client. Extend to named remains when available. |
 
 P0 means wrong ownership, loss, duplication, a broken campaign or unsafe permanent death. P1 blocks a core interaction. P2 limits coverage or polish. Escalate any row that can corrupt a save or silently move resources to the wrong person.
 
 ### Fidelity example • Ordinary altar 409 at (3222, 3215, 0)
 
-[The handler](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyGatheringSkillsPlugin.kt#L285) starts animation 645 before checking current Prayer. [The test](alter/game-plugins/src/test/kotlin/org/alter/plugins/content/runeclash/ColonyCoreMechanicsTest.kt#L146) checks a depleted character. Both observations can be true at once.
+[The current handler](alter/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyGatheringSkillsPlugin.kt#L300) gates the kneeling animation on depleted Prayer. [The audit suite](alter/game-plugins/src/test/kotlin/org/alter/plugins/content/runeclash/ColonyPhase0AuditTest.kt#L217) also checks full and boosted states. Native click verification remains open.
 
 | Initial state | Expected RuneClash behavior | Observe |
 |---|---|---|

@@ -35,10 +35,25 @@ python -B tools/phase0/run.py report --build RUN_ID
 | engine | Uses test commands and a direct Drop action to stage Big bones at (3224, 3218). Steps aside, checks the native Take option, sends a mouse click through the game canvas, then checks the backpack and ground. No direct Take fallback. Potion, herb and magic checks also run. The report lists evidence of the transfer separately if a later assertion fails. |
 | save1, save2 | Creates a disposable world, performs actions, exits and verifies selected saved state in another client process. |
 | migration | Builds a synthetic v1 world from save1, loads it, checks the v3 result and compares the preserved v1 bytes. |
-| death, death2 | Inflicts test damage, checks the survivor switch, ground drops, distance to the body, memorial and a directly invoked Take action. Reopens the same world only after death passes. |
+| death, death2 | Legacy diagnostic. The script inflicts damage, simulates a player ordering Elin to walk near the body, expects a visit flag, directly invokes Take on ordinary bones, then saves. The dependent check reopens that world, checks death records and the unclaimed axe, then tests a poison death. A failed approach blocks that reload. |
 | invalid | Creates a malformed world, requires the rejection marker and checks the original file hash. |
 
 The optional `panels`, `persistence` and `persistence2` cases are outside the default run. Synthetic input can expose a failure in the test itself. Compare screenshots, positions and client and server logs before diagnosing gameplay. A successful staged pickup cannot establish that monster drops appear correctly, that all items work, or that behavior matches OSRS.
+
+## Permanent death and optional recovery
+
+These are acceptance requirements. The current `death` and `death2` scripts cover only part of them. Test each row independently with fresh disposable worlds. Record the input path, survivor IDs, item identities and counts, location, and state before and after reopening. Report unsupported cases separately from failed assertions.
+
+| Scenario | Required result |
+| --- | --- |
+| Leave everything | Kill Rowan with no orders queued. Verify permanent roster removal, death cause, map marker, gear and a single set of named remains. Elin receives no automatic approach or loot order. Save and reopen immediately. Rowan stays dead and the drops remain available. This check must run even if commanded movement fails. |
+| Player-directed movement | Select Elin and click a clear nearby tile. Record the camera, projected tile, actual menu option, selection acknowledgement, order and destination. A failed click is a movement investigation. Walking past the remains must neither collect them nor unlock a memorial. |
+| Choose what to take | In separate trials take only the axe, only `Bones - Rowan`, or both. Use a native Take click and check the selected inventory and ground counts. No separate visit is required. A full pack, interrupted route or switch must never delete, duplicate or redirect loot. |
+| Identify remains | Place ordinary bones and two survivors’ remains on the same tile. Check ground labels and inventory names. Keep distinct survivor IDs even for identical display names. Ordinary bones and another survivor’s remains cannot satisfy Rowan’s memorial. |
+| Save after recovery | Hand the remains to another survivor, store, withdraw, drop and collect them again. Reopen at each stage. Exactly one matching set must exist. Unclaimed equipment stays on the ground within its lifetime. Recovery always refers to belongings and remains. Rowan stays dead. |
+| Build at base | Reject missing or mismatched remains. Cancellation or failure preserves the item and XP. Success consumes Rowan’s remains once, creates his tombstone and grants the recorded affinity XP once. Repeat the request and reopen the save to rule out duplication or resurrection. |
+
+The game currently associates ordinary item 526 with a death location. Named identity, end-to-end transfers of identified remains and tombstone construction remain open. A legacy recovery flag alone cannot pass these checks.
 
 ## Evidence
 

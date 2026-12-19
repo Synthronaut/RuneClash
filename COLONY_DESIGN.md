@@ -234,15 +234,16 @@ Use authored dialogue tied to real game state, with repetition limits. A survivo
 ### 3. Death Map Markers, Detailed Cause of Death & Tombstone Memorials
 
 - **World Map Death Icons *(Implemented)*:** Whenever a party member dies, their exact death coordinate is persisted and drawn on the World Map as a **tombstone icon** (with a toggleable `Fallen N` legend filter and hover card showing name, day/time, cause, body coordinates, salvage XP, and visit/bones state).
-- **Specific Cause-of-Death Chat Reports, Body Reclaim & Persistent World Loot *(Implemented)*:** `[Fallen]` Death Notes record the fatal source (`Slain by <attacker>`, `Died to poison`, `Died to venom`, etc.) via `Pawn.lastDamageCause`, followed by a `[Memorial]` notice stating body coordinates and Tombstone affinity XP (`10%` of the fallen survivor's affinity XP). All inventory, worn gear, and recoverable `Bones (526)` drop publicly onto the death tile (`30_000`-tick client window, no server auto-despawn in `colonyMode`, persisted in `world.dat` `ground.items`). Visiting within 2 tiles and collecting the bones unlocks the Tombstone Memorial.
-- **Constructible Tombstone Memorials *(Remaining for Construction)*:** Allow survivors to build a **Tombstone Memorial** structure at base dedicated to a fallen teammate (consuming recovered remains). Completing a memorial awards the constructing survivor `memorialXp` in the fallen survivor's affinity skill.
+- **Permanent death and optional recovery.** Death permanently removes the survivor. Gear and remains drop at the death location. The player can direct a living survivor to recover any subset, or leave everything. Death alone issues no movement or looting order. Proximity may record a visit but has no effect on memorial eligibility.
+- **Named remains (required).** Show `Bones - Rowan` on the ground and in inventories. Keep the fallen survivor's unique identity through pickup, transfer, storage, dropping and reload. Ordinary bones cannot substitute. The current implementation drops ordinary item 526 and associates pickup by tile. That leaves identity unresolved.
+- **Tombstone memorials (pending).** At base, consume the matching named remains once when construction succeeds. Persist the memorial and award the builder the recorded affinity XP once. The fallen survivor stays dead. See [acceptance tests](tools/phase0/README.md#permanent-death-and-optional-recovery).
 
 ## Unified World, Resource & Progression Persistence
 
 - **Two-Tier Ground Item Cleanup (`GroundItem.persistenceTier`, `ColonyWorldPersistence.kt`):**
   - Untouched monster/world drops (`ColonyLootPlugin`) remain public for **1 in-game Season** (`90,000` ticks = 15 real-time hours).
   - Player-dropped items (`InventoryPlugin`) and fallen survivor gear remain for **1 in-game Year** (`360,000` ticks = 60 real-time hours).
-  - Fallen survivor memorial `Bones (526)` are exempt (`tier = 3`) until recovered.
+  - Survivor remains are exempt from cleanup until recovered. Tier 3 currently marks the ground drop. A tier alone cannot identify the deceased.
 - **1-Year Static World Spawns & Resource Depletion (`ColonyWorldPersistence.kt`, `ColonyGatheringSkillsPlugin.kt`, `ColonyWoodcutting.kt`):**
   - Static OSRS item spawns (`respawnCycles > 0`, such as Lumbridge tools) remain until picked up, then respawn after **1 in-game Year**.
   - Trees (`2–4` logs), Mining veins (`2–3` ore), Fishing spots (`10` catches), and Forageables/Pickables (Flax, Cabbage, Onion, Potato, Wheat, Nettles, Berry bushes, Fruit trees) deplete for **1 full in-game Year** and persist across save/reload (`resources.objects=`, `resources.fishing=`, `static.respawns=`).
