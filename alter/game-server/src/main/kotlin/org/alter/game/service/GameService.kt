@@ -179,7 +179,7 @@ class GameService : Service {
          * in milliseconds, that each player took to perform certain tasks.
          */
         tasks.forEach { task ->
-            if (world.planningSettlement && (task is QueueHandlerTask || task is NpcCycleTask)) return@forEach
+            if (world.isColonyFrozen && (task is QueueHandlerTask || task is NpcCycleTask)) return@forEach
             val taskStart = System.currentTimeMillis()
             try {
                 task.execute(world, this)
@@ -188,7 +188,7 @@ class GameService : Service {
             }
             taskTimes[task.javaClass] = System.currentTimeMillis() - taskStart
         }
-        if (!world.planningSettlement) world.cycle()
+        if (!world.isColonyFrozen) world.cycle()
 
         /*
          * Calculate the time, in milliseconds, it took for this cycle to complete

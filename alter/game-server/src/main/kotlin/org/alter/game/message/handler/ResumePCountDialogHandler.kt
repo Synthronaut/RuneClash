@@ -12,7 +12,9 @@ class ResumePCountDialogHandler : MessageHandler<ResumePCountDialog> {
         client: Client,
         message: ResumePCountDialog,
     ) {
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         log(client, "Integer input dialog: input=%d", message.count)
-        (client.controlledSurvivor ?: client).queues.submitReturnValue(Math.max(0, message.count))
+        actor.queues.submitReturnValue(Math.max(0, message.count))
     }
 }

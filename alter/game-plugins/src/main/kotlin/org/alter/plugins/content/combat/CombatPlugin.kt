@@ -171,13 +171,16 @@ class CombatPlugin(
         }
         if (Combat.isAttackDelayReady(pawn)) {
             if (Combat.canAttack(pawn, target, strategy)) {
-                if (pawn is Player && AttackTab.isSpecialEnabled(pawn) && pawn.getEquipment(EquipmentType.WEAPON) != null) {
+                if (pawn is Player && AttackTab.isSpecialEnabled(pawn)) {
                     AttackTab.disableSpecial(pawn)
-                    if (SpecialAttacks.execute(pawn, target, world)) {
-                        Combat.postAttack(pawn, target)
-                        return true
+                    val weapon = pawn.getEquipment(EquipmentType.WEAPON)
+                    if (weapon != null && SpecialAttacks.hasSpecial(weapon.id)) {
+                        if (SpecialAttacks.execute(pawn, target, world)) {
+                            Combat.postAttack(pawn, target)
+                            return true
+                        }
+                        pawn.message("You don't have enough power left.")
                     }
-                    pawn.message("You don't have enough power left.")
                 }
                 strategy.attack(pawn, target)
                 Combat.postAttack(pawn, target)

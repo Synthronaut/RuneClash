@@ -16,10 +16,13 @@ class PlayerCycleTask : GameTask {
     ) {
         world.players.forEach { p ->
             // Keep the connected observer (orders, camera and network) alive.
-            if (world.planningSettlement && p !is org.alter.game.model.entity.Client) return@forEach
+            if (world.isColonyFrozen && p !is org.alter.game.model.entity.Client) return@forEach
             val start = System.currentTimeMillis()
             p.queues.cycle()
             p.cycle()
+            if (world.isColonyFrozen && p is org.alter.game.model.entity.Client) {
+                p.controlledSurvivor?.syncDirtyPanels()
+            }
             p.playerPreSynchronizationTask()
             /*
              * Log the time it takes for task to handle the player's cycle

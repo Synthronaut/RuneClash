@@ -22,7 +22,8 @@ class OpObjHandler : MessageHandler<OpObj> {
         client: Client,
         message: OpObj,
     ) {
-        val actor = client.controlledSurvivor ?: client
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         /*
          * If tile is too far away, don't process it.
          */

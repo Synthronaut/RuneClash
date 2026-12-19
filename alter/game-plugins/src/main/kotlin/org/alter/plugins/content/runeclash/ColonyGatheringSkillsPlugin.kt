@@ -296,8 +296,8 @@ class ColonyGatheringSkillsPlugin(
                 onObjOption(obj = def.id, option = opt) {
                     val maxPray = player.getSkills().getBaseLevel(Skills.PRAYER)
                     val curPray = player.getSkills().getCurrentLevel(Skills.PRAYER)
-                    player.animate(645)
                     if (curPray < maxPray) {
+                        player.animate(645)
                         player.getSkills().setCurrentLevel(Skills.PRAYER, maxPray)
                         player.message("You recharge your Prayer points.")
                     } else {

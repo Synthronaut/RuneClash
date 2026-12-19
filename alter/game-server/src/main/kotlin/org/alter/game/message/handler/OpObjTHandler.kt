@@ -20,7 +20,8 @@ class OpObjTHandler : MessageHandler<OpObjT> {
         client: Client,
         message: OpObjT,
     ) {
-        val actor = client.controlledSurvivor ?: client
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         val slot = message.selectedSub
         val sobj = message.selectedObj
         val tile = Tile(message.x, message.z, actor.tile.height)

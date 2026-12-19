@@ -51,7 +51,7 @@ internal class ColonySave(private val world: World, private val roster:ColonyRos
         }
         lines.add("fallen.records=$recordsEncoded")
         lines.addAll(persistence.saveLines())
-        val groundEncoded = world.snapshotPersistentGroundItems().takeLast(3000)
+        val groundEncoded = world.snapshotPersistentGroundItems()
             .joinToString(";") { gi ->
                 "${gi.item}:${gi.amount}:${gi.tile.x}:${gi.tile.z}:${gi.tile.height}:${gi.persistenceTier}:${gi.expireCampaignTick}"
             }
@@ -62,7 +62,9 @@ internal class ColonySave(private val world: World, private val roster:ColonyRos
             lines.add("member.$idx.selectedAuto="+m.selectedAuto)
             val p = m.p
             lines.add("member.$idx.info=${p.username},${p.tile.x},${p.tile.z},${if(m.manual)1 else 0},${p.getCurrentHp()},${p.runEnergy},${p.getVarp(Varp.WEAPON_ATTACK_STYLE)},${p.getVarp(Varp.AUTO_RETALIATE)},${p.getVarp(Varp.SPECIAL_ENERGY)},${p.getVarp(Varp.PRAYER_ENABLED_BASE)},${p.getVarp(Varp.QUICK_PRAYER_ENABLED_BASE)},${p.getVarbit(Varbit.USING_QUICK_PRAYERS)}")
+            lines.add("member.$idx.plane=${p.tile.height}")
             lines.add("member.$idx.unlocks=${p.getVarbit(Prayers.RIGOUR_UNLOCK_VARBIT)},${p.getVarbit(Prayers.AUGURY_UNLOCK_VARBIT)},${p.getVarbit(Prayers.PRESERVE_UNLOCK_VARBIT)},${p.getVarbit(3909)}")
+            lines.add("member.$idx.slayer=${ColonySlayer.encodeForSave(p)}")
             val sk = p.getSkills()
             lines.add("member.$idx.skills=" + (0 until sk.maxSkills).joinToString(";") { s -> "${sk.getCurrentXp(s)},${sk.getCurrentLevel(s)}" })
             lines.add("member.$idx.inv=" + (0 until p.inventory.capacity).mapNotNull { sl -> p.inventory[sl]?.let { "$sl:${it.id}:${it.amount}" } }.joinToString(";"))
@@ -132,7 +134,8 @@ internal class ColonySave(private val world: World, private val roster:ColonyRos
             val profile=if(version==1)legacy[idx.toInt()].profile.copy(name=info[0])
                         else SurvivorProfile.decode(id,map.getValue("member.$idx.profile"))
             require(profile.name==info[0])
-            val m=roster.spawn(SurvivorStart(profile,Tile(x,z,0)))
+            val plane = map["member.$idx.plane"]?.toIntOrNull()?.also { require(it in 0..3) } ?: 0
+            val m=roster.spawn(SurvivorStart(profile,Tile(x,z,plane)))
             val p=m.p
             require(info[3]=="0"||info[3]=="1")
             m.manual=info[3]=="1"
@@ -161,6 +164,7 @@ internal class ColonySave(private val world: World, private val roster:ColonyRos
             p.setVarbit(Prayers.AUGURY_UNLOCK_VARBIT, unlocks[1].toInt())
             p.setVarbit(Prayers.PRESERVE_UNLOCK_VARBIT, unlocks[2].toInt())
             p.setVarbit(3909, unlocks[3].toInt())
+            ColonySlayer.restoreFromSave(p, map["member.$idx.slayer"])
             for((key,bag) in listOf("inv" to p.inventory,"equip" to p.equipment)){
                 bag.removeAll()
                 val raw=map.getValue("member.$idx.$key")

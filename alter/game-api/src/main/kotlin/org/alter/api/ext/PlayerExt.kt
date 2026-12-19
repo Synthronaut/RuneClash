@@ -844,6 +844,13 @@ fun Player.sendWeaponComponentInformation() {
 
     setComponentText(593, 2, name)
     setVarbit(357, panel)
+
+    val hasSpecial =
+        weapon != null &&
+            weapon.id !in intArrayOf(11283, 21633, 22002) &&
+            CacheManager.getEnum(906).values.containsKey(weapon.id)
+    setComponentHidden(593, 37, !hasSpecial)
+    setVarbit(5314, if (hasSpecial) 1 else 0)
 }
 
 fun Player.calculateAndSetCombatLevel(): Boolean {

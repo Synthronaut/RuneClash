@@ -12,7 +12,9 @@ class ResumePObjDialogHandler : MessageHandler<ResumePObjDialog> {
         client: Client,
         message: ResumePObjDialog,
     ) {
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         log(client, "Searched item: item=%d", message.obj)
-        (client.controlledSurvivor ?: client).queues.submitReturnValue(message.obj)
+        actor.queues.submitReturnValue(message.obj)
     }
 }

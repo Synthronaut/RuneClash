@@ -41,19 +41,26 @@ class IfButton1Handler : MessageHandler<If3Button> {
 
         // Visibility belongs to the socket. Route survivor-owned panels & orbs
         // to the selected body while keeping gameframe chrome on the observer.
-        val actor = when {
-            interfaceId == 149 && component == 0 -> client.controlledSurvivor
-            interfaceId == 387 && component in 15..25 -> client.controlledSurvivor
-            interfaceId == 218 || interfaceId == 201 -> client.controlledSurvivor
-            interfaceId == 541 -> client.controlledSurvivor
-            interfaceId == 593 -> client.controlledSurvivor
-            interfaceId == 77 && component == 4 -> client.controlledSurvivor
-            interfaceId == 160 && component == 19 && option == 1 -> client.controlledSurvivor
-            interfaceId == 160 && (component == 27 || component == 35) -> client.controlledSurvivor
-            interfaceId == 116 && (component == 30 || component == 71) -> client.controlledSurvivor
-            visibleOnSurvivor && !visibleOnClient -> survivor
-            else -> null
-        } ?: client
+        val survivorPanel =
+            (interfaceId == 149 && component == 0) ||
+                (interfaceId == 387 && component in 15..25) ||
+                interfaceId == 218 || interfaceId == 201 ||
+                interfaceId == 541 || interfaceId == 593 ||
+                (interfaceId == 77 && component == 4) ||
+                (interfaceId == 160 && component == 19 && option == 1) ||
+                (interfaceId == 160 && (component == 27 || component == 35)) ||
+                (interfaceId == 116 && (component == 30 || component == 71)) ||
+                (visibleOnSurvivor && !visibleOnClient)
+        if (client.world.colonyMode && client.world.colonyPaused) {
+            // Skill tab (320) & Skill Guide modals (119, 860, 214) are client-owned chrome
+            // (survivorPanel == false) so browsing unlocks remains allowed while paused.
+            val storagePanel = interfaceId in setOf(12, 15, 192)
+            if (survivorPanel && !storagePanel) return
+        }
+        if (survivorPanel && client.world.colonyMode && survivor == null) {
+            return
+        }
+        val actor = if (survivorPanel) survivor ?: client else client
         if (actor !== client && interfaceId == 149) {
             if (message.sub !in 0 until actor.inventory.capacity ||
                 actor.inventory[message.sub]?.id != message.obj) return

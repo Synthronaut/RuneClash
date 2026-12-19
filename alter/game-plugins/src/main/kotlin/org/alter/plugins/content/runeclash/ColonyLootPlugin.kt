@@ -62,11 +62,15 @@ class ColonyLootPlugin(
         if (java.lang.Boolean.getBoolean("colony")) {
             onAnyNpcDeath {
                 if (ArenaBounds.active) return@onAnyNpcDeath
-                val tables = npc.combatDef.LootTables
-                if (tables.isNullOrEmpty()) return@onAnyNpcDeath
                 val observer = world.players.firstOrNull { it is Client }
-                val killer = (npc.damageMap.getMostDamage() as? Player) ?: observer ?: return@onAnyNpcDeath
-                spawnDrops(world, tables, npc.tile, killer, observer, npc.def.name)
+                val killer = (npc.damageMap.getMostDamage() as? Player) ?: observer
+                if (killer != null) {
+                    ColonySlayer.onNpcKilled(killer, npc, observer)
+                }
+                val tables = npc.combatDef.LootTables
+                if (!tables.isNullOrEmpty() && killer != null) {
+                    spawnDrops(world, tables, npc.tile, killer, observer, npc.def.name)
+                }
                 npc.damageMap.clear()
             }
         }

@@ -1533,6 +1533,8 @@ class PluginRepository(
 
     fun hasObjectOption(obj: Int, opt: Int): Boolean = objectPlugins[obj]?.containsKey(opt) == true
 
+    fun hasNpcOption(npc: Int, opt: Int): Boolean = npcPlugins[npc]?.containsKey(opt) == true
+
     fun bindObject(
         obj: Int,
         opt: Int,

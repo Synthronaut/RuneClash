@@ -17,6 +17,7 @@ class ChunkSet(val world: World) {
     internal val activeRegions = IntOpenHashSet()
     private val completeRegions = IntOpenHashSet()
     val bridgeBases = hashSetOf<Tile>()
+    var onChunkCreated: ((Chunk) -> Unit)? = null
     fun terrainReady(tile:Tile):Boolean {
         getOrCreate(tile)
         return completeRegions.contains(tile.regionId) && tile !in bridgeBases
@@ -75,6 +76,7 @@ class ChunkSet(val world: World) {
         if (activeRegions.add(regionId)) {
             if (world.definitions.createRegion(world, regionId)) completeRegions.add(regionId)
         }
+        onChunkCreated?.invoke(newChunk)
         return newChunk
     }
 

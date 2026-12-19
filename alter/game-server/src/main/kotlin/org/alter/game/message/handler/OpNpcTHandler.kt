@@ -13,8 +13,9 @@ class OpNpcTHandler : MessageHandler<OpNpcT> {
         client: Client,
         message: OpNpcT,
     ) {
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
         val npc = client.world.npcs[message.index] ?: return
-        val actor = client.controlledSurvivor ?: client
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         val parent = message.selectedInterfaceId
         val child = message.selectedComponentId
 

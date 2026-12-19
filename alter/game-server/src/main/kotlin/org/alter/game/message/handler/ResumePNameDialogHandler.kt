@@ -13,11 +13,13 @@ class ResumePNameDialogHandler : MessageHandler<ResumePNameDialog> {
         client: Client,
         message: ResumePNameDialog,
     ) {
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         val name = message.name
         val target = client.world.getPlayerForName(name)
 
         log(client, "Player username input dialog: username=%s", name)
 
-        (client.controlledSurvivor ?: client).queues.submitReturnValue(target ?: QueueTask.EMPTY_RETURN_VALUE)
+        actor.queues.submitReturnValue(target ?: QueueTask.EMPTY_RETURN_VALUE)
     }
 }

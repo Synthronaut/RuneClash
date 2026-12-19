@@ -12,8 +12,8 @@ class ClickMapHandler : MessageHandler<MoveGameClick> {
         client: Client,
         message: MoveGameClick
     ) {
-        if (client.world.colonyMode && client.world.planningSettlement) return
-        val actor = client.controlledSurvivor ?: client
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         log(client, "Click map: x=%d, y=%d, type=%d", message.x, message.z, message.keyCombination)
         client.closeInterfaceModal()
         if (actor !== client) {

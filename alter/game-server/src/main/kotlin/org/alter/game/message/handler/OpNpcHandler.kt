@@ -14,10 +14,13 @@ class OpNpcHandler : MessageHandler<OpNpc> {
         client: Client,
         message: OpNpc,
     ) {
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
         val npc = client.world.npcs[message.index] ?: return
-        val actor = client.controlledSurvivor ?: client
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         log(client, "Npc option %d: index=%d, movement=%b, npc=%s", message.op, message.index, message.controlKey, npc)
+        client.closeInterfaceModal()
         if (actor !== client) {
+            actor.closeInterfaceModal()
             client.world.colonyPlayerAct?.invoke(actor)
         }
         actor.attr[CLIENT_KEY_COMBINATION] = if (message.controlKey) 2 else 0

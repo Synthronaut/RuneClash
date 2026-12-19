@@ -28,6 +28,9 @@ internal class ColonyCommands(
     private val onTestHit: (Int, String?) -> Boolean = { _, _ -> false },
     private val onTestPoison: (Int) -> Boolean = { false },
     private val onAdvanceDays: (Int) -> Unit = {},
+    private val onHandoff: (targetName: String, slot1Based: Int, qty: Int?) -> Unit = { _, _, _ -> },
+    private val onSwap: (targetName: String, mySlot1Based: Int, theirSlot1Based: Int) -> Unit = { _, _, _ -> },
+    private val onSlayer: (subcmd: String?) -> Unit = {},
 ) {
     data class RosterEntry(
         val name: String,
@@ -51,6 +54,7 @@ internal class ColonyCommands(
             "help", "commands" -> {
                 log.raw("<col=ffd382>== Survival Commands ==</col>")
                 log.cmd("<col=7ce88c>Player:</col> /help | /time | /weather | /roster | /save | /pause | /examine <item|npc|obj> <id>")
+                log.cmd("<col=7ce88c>Party:</col>  /handoff <name> <slot> [qty] | /swap <name> <mySlot> <theirSlot> | /slayer [task|cancel]")
                 log.cmd("<col=9cd8ff>Admin:</col>  /settime <HH:MM|dawn|day|dusk|night> | /setweather <type> | /addday <N> | /heal | /givescroll <prayer> | /testdrop <npcId> | /deathnote <name> <cause>")
             }
 
@@ -227,6 +231,36 @@ internal class ColonyCommands(
                 if (!onTestPoison(dmg)) {
                     log.warn("No active survivor to poison.")
                 }
+            }
+
+            "handoff", "giveitem" -> {
+                val targetName = args.getOrNull(0)
+                val slot = args.getOrNull(1)?.toIntOrNull()
+                val qty = args.getOrNull(2)?.toIntOrNull()
+                if (targetName == null || slot == null || slot !in 1..28) {
+                    log.warn("Usage: /handoff <survivor> <slot 1-28> [qty]")
+                    return true
+                }
+                if (args.size >= 3 && (qty == null || qty <= 0)) {
+                    log.warn("Quantity must be a positive integer.")
+                    return true
+                }
+                onHandoff(targetName, slot, qty)
+            }
+
+            "swap" -> {
+                val targetName = args.getOrNull(0)
+                val mySlot = args.getOrNull(1)?.toIntOrNull()
+                val theirSlot = args.getOrNull(2)?.toIntOrNull()
+                if (targetName == null || mySlot == null || theirSlot == null || mySlot !in 1..28 || theirSlot !in 1..28) {
+                    log.warn("Usage: /swap <survivor> <mySlot 1-28> <theirSlot 1-28>")
+                    return true
+                }
+                onSwap(targetName, mySlot, theirSlot)
+            }
+
+            "slayer" -> {
+                onSlayer(args.firstOrNull()?.lowercase(Locale.ROOT))
             }
 
             else -> {

@@ -406,7 +406,7 @@ final class PartyCheck {
             case 13:
                 var magic=c.getWidget(218,0);
                 check(magic!=null&&!magic.isHidden(),"F6 magic tab");
-                // Verify restored top-row stones & hidden Chat Channel & repurposed Friends/Survivors tab
+                // Verify restored top-row stones & native Build and Survivors tabs
                 var topCombat=c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_COMBAT_TAB);
                 var topInv=c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_INVENTORY_TAB);
                 var chatTab=c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_FRIENDS_CHAT_TAB);
@@ -415,7 +415,7 @@ final class PartyCheck {
                 var acctIcon=c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_IGNORES_ICON);
                 check(topCombat!=null&&!topCombat.isHidden()&&topInv!=null&&!topInv.isHidden(),"top-row stones missing");
                 check(topInv.getBounds().y < c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_INVENTORY_CONTAINER).getBounds().y,"stones should be at the top above inventory");
-                check((chatTab==null||chatTab.isHidden())&&(chatIcon==null||chatIcon.isHidden()),"chat channel tab should be hidden");
+                check(chatTab!=null&&!chatTab.isHidden() && chatIcon!=null && chatIcon.getSpriteId()==221 && "Build".equals(chatTab.getActions()[0]),"Build stone missing");
                 check((acctTab==null||acctTab.isHidden())&&(acctIcon==null||acctIcon.isHidden()),"account management tab should be hidden");
                 var loTab=c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_LOGOUT_TAB);
                 var wsRoot=c.getWidget(69,0);
@@ -984,18 +984,20 @@ final class PartyCheck {
                 check(b.origin==null,"not fresh");photo("build-button");buildButton();break;
             case 1:
                 check(b.open&&p.free&&p.paused&&b.planning,"planning pause");
+                check(c.getVarcIntValue(171)==7 && !c.getWidget(161,83).isHidden() && c.getWidget(149,0).isHidden() &&
+                    b.panel.equals(c.getWidget(161,83).getBounds()) && c.getWidget(161,83).getDynamicChildren().length>20,"native build panel "+b.panel);
                 savedClockTicks=p.clock.ticks();press(KeyEvent.VK_D);ground(3224,3218);break;
             case 2:
                 photo("build-preview");
                 check(p.clock.ticks()==savedClockTicks && b.target!=null,"preview / pause");
-                buildClick(152,288);next=now+7600;break;
+                buildClick(143,241);next=now+7600;break;
             case 3:
                 check(hasStandard()&&!p.paused&&!p.free,"standard not placed: "+p.message);
                 photo("build-standard");buildButton();break;
             case 4:
                 check(b.tool==2,"wall not selected");ground(3225,3219);break;
             case 5:
-                photo("build-wall-plan");buildClick(151,287);next=now+7800;break;
+                photo("build-wall-plan");buildClick(143,241);next=now+7800;break;
             case 6:
                 check(b.revision==2 && sceneTile(3225,3219).getWallObject()!=null,"wall missing "+p.message);
                 check(item(InventoryID.INVENTORY,2)!=1511,"material not consumed");
@@ -1207,7 +1209,7 @@ final class PartyCheck {
                 next=now+1100;break;
             case 11:
                 check(p.build.target!=null,"claim target not set at "+pClaimX+","+pClaimY);
-                buildClick(152,288);
+                buildClick(143,241);
                 next=now+7600;break;
             case 12:
                 if(p.build.origin==null && now-started<195000){stage--;next=now+700;break;}
@@ -1372,6 +1374,27 @@ final class PartyCheck {
         press(stage==0?KeyEvent.VK_2:KeyEvent.VK_1);
         stage++;next=now+1800;
     }
+    private void tabTest(long now){
+        next=now+1500;
+        var b=p.build;
+        var chat=c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_FRIENDS_CHAT_TAB);
+        var friends=c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_FRIENDS_TAB);
+        switch(stage++){
+            case 0:interact(chat,true);break;
+            case 1:interact(chat,false);break;
+            case 2:
+                check(b.open && b.planning && !c.getWidget(161,83).isHidden(),"native tab not active");
+                photo("build-tab");interact(friends,true);break;
+            case 3:interact(friends,false);break;
+            case 4:
+                check(!b.open && !p.paused && !p.free && p.survivorsTabRect!=null,"did not switch to Survivors");
+                photo("build-switched");buildButton();break;
+            case 5:check(b.open && p.paused,"reopen");press(KeyEvent.VK_F3);break;
+            case 6:
+                check(!b.open && !p.paused && !p.free && !c.getWidget(149,0).isHidden(),"inventory hotkey");
+                System.out.println("PartyQA PASS buildtabs");stage=-1;break;
+        }
+    }
     void tick(){
         if(stage>=0&&"invalid".equals(System.getenv("COLONY_CHECK"))&&p.members.length==0&&p.message.startsWith("Load failed")){
             result("PartyQA PASS invalid "+p.message);stage=-1;return;
@@ -1384,6 +1407,7 @@ final class PartyCheck {
         try{
             check(p.ready,"not ready, slot="+p.selected+" ack="+p.ack+"/"+p.waitFor+" HP="+c.getBoostedSkillLevel(Skill.HITPOINTS)+"/"+c.getRealSkillLevel(Skill.HITPOINTS));
             String mode=System.getenv("COLONY_CHECK");
+            if("buildtabs".equals(mode)){tabTest(now);return;}
             if("solo".equals(mode)||"equal".equals(mode)){fixture(mode,now);return;}
             if("breach".equals(mode)||"repair".equals(mode)){breach(now,"repair".equals(mode));return;}
             if("tablet".equals(mode)){tablet(now);return;}

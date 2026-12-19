@@ -12,7 +12,9 @@ class ResumePauseButtonHandler : MessageHandler<ResumePauseButton> {
         client: Client,
         message: ResumePauseButton,
     ) {
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         log(client, "Continue dialog: component=[%d:%d], slot=%d", message.interfaceId, message.componentId, message.sub)
-        (client.controlledSurvivor ?: client).queues.submitReturnValue(message)
+        actor.queues.submitReturnValue(message)
     }
 }

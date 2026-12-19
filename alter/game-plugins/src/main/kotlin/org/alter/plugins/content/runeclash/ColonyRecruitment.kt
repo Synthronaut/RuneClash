@@ -14,12 +14,12 @@ internal class ColonyRecruitment(private val roster:ColonyRoster){
     private val fisher get()=if(roster.members.any{it.profile.name.equals("Maren",true) && it.profile.source!="draynor"} ||
         roster.fallen.any{it.name.equals("Maren",true) && it.source!="draynor"})"Nessa" else "Maren"
     private fun eligible(m:ColonyRoster.Member)=m.p.getCurrentHp()>0 &&
-        m.p.tile.isWithinRadius(docks,8) && m.p.inventory.contains(1511)
+        m.p.tile.height==docks.height && m.p.tile.isWithinRadius(docks,8) && m.p.inventory.contains(1511)
 
     fun observe(log:ColonyLog){
         if(phase==Phase.RECRUITED)return
         if(phase==Phase.UNDISCOVERED){
-            if(roster.members.none{it.p.getCurrentHp()>0 && it.p.tile.isWithinRadius(docks,12)})return
+            if(roster.members.none{it.p.getCurrentHp()>0 && it.p.tile.height==docks.height && it.p.tile.isWithinRadius(docks,12)})return
             phase=Phase.DISCOVERED
             log.narrative("A drying rack lies broken at Draynor docks. $fisher asks for one log. Open Survivors on the map.")
         }

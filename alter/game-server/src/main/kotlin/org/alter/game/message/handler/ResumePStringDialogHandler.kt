@@ -12,7 +12,9 @@ class ResumePStringDialogHandler : MessageHandler<ResumePStringDialog> {
         client: Client,
         message: ResumePStringDialog,
     ) {
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         log(client, "String input dialog: input=%s", message.string)
-        (client.controlledSurvivor ?: client).queues.submitReturnValue(message.string)
+        actor.queues.submitReturnValue(message.string)
     }
 }

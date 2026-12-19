@@ -21,9 +21,9 @@ class OpLocTHandler : MessageHandler<OpLocT> {
         client: Client,
         message: OpLocT,
     ) {
-        if(client.world.colonyMode && (client.world.planningSettlement ||
+        if(client.world.colonyMode && (client.world.isColonyFrozen ||
             message.id in org.alter.game.model.region.Chunk.houseFamily))return
-        val actor = client.controlledSurvivor ?: client
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         val slot = message.selectedSub
         val sobj = message.selectedObj
         val sloc = message.id

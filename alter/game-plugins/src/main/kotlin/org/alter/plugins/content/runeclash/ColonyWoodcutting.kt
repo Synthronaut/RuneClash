@@ -72,7 +72,12 @@ internal class ColonyWoodcutting(private val world: World,private val registry:C
         }
         return null
     }
-    private val axes=listOf(Triple(1359,41,867),Triple(1357,31,869),Triple(1355,21,871),
+    private val axes=listOf(
+        Triple(23673,61,8324), // Crystal
+        Triple(20011,61,7264), // 3rd age
+        Triple(13241,61,2117), // Infernal
+        Triple(6739,61,2846),  // Dragon
+        Triple(1359,41,867),Triple(1357,31,869),Triple(1355,21,871),
         Triple(1361,11,873),Triple(1353,6,875),Triple(1349,1,877),Triple(1351,1,879))
 
     fun area(index:Int, a:Tile, b:Tile):String {
@@ -101,7 +106,7 @@ internal class ColonyWoodcutting(private val world: World,private val registry:C
     }
     fun withdraw(index:Int,p:Player):String{
         val plan=plans.getOrNull(index)?:return "Unknown wood"
-        if(!store.isWithinRadius(p.tile,1))return "Move to the stockpile"
+        if(p.tile.height!=store.height || !store.isWithinRadius(p.tile,1))return "Move to the stockpile"
         if(plan.stock==0)return "Stockpile empty"
         if(p.inventory.add(plan.log).completed!=1)return "Backpack full"
         plan.stock--
@@ -216,8 +221,37 @@ internal class ColonyWoodcutting(private val world: World,private val registry:C
         }
         val t=j.tree.tile
         val animation=axe(p)
-        if(p.tile!=j.stand || world.getObject(t,10)!==j.tree || animation==null ||
-            p.getSkills().getCurrentLevel(Skills.WOODCUTTING)<plan.level || p.inventory.freeSlotCount==0){
+        if(world.getObject(t,10)!==j.tree){
+            if(j.carried>0){
+                val route=supplyRoute(p.tile)
+                if(route!=null){j.returning=true;j.reroutes=0;nav.walk(p,route);return}
+            }
+            cancel(plan);return
+        }
+        if(p.tile!=j.stand){
+            if(j.reroutes++<2){
+                val route=nav.path(p.tile,t,tree=j.tree)
+                if(!route.isNullOrEmpty() && (!baseTether || route.all(::inside))){nav.walk(p,route);return}
+            }
+            plan.failed[t]=tick+30
+            if(j.carried>0){
+                val route=supplyRoute(p.tile)
+                if(route!=null){j.returning=true;j.reroutes=0;nav.walk(p,route);return}
+            }
+            cancel(plan);return
+        }
+        if(animation==null || p.getSkills().getCurrentLevel(Skills.WOODCUTTING)<plan.level){
+            if(j.carried>0){
+                val route=supplyRoute(p.tile)
+                if(route!=null){j.returning=true;j.reroutes=0;nav.walk(p,route);return}
+            }
+            cancel(plan);return
+        }
+        if(p.inventory.freeSlotCount==0){
+            if(j.carried>0){
+                val route=supplyRoute(p.tile)
+                if(route!=null){j.returning=true;j.reroutes=0;nav.walk(p,route);return}
+            }
             cancel(plan);return
         }
         if(j.carried<minOf(j.quota,plan.target-plan.stock)){

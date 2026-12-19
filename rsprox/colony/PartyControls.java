@@ -334,6 +334,11 @@ final class PartyControls extends Overlay implements KeyListener, Hooks.Renderab
             e.consume();
             return;
         }
+        ColonyHotkeys.Action sideKey=hotkeys.matchKey(e);
+        if(build.open && sideKey!=null && hotkeys.tabIdFor(sideKey)!=null){
+            input.add(()->build.leave(false));
+            triggerAction(sideKey);e.consume();return;
+        }
         if(build.open && (build.editing || !isPanAction(hotkeys.matchKey(e)))){
             int code=e.getKeyCode();char ch=e.getKeyChar();
             input.add(()->build.key(code,ch));e.consume();return;
@@ -414,6 +419,10 @@ final class PartyControls extends Overlay implements KeyListener, Hooks.Renderab
                 return e;
             }
 
+            if(build.open && btn==1 && build.otherTab(x,y)){
+                input.add(()->build.leave(false));
+                return e;
+            }
             if(build.open || (btn==1 && ready && work.view==null && build.button.contains(x,y))){
                 if(btn==2)return e;
                 input.add(()->build.click(x,y,btn));
@@ -698,7 +707,8 @@ final class PartyControls extends Overlay implements KeyListener, Hooks.Renderab
         menu = c.isMenuOpen();
         resized = c.isResized();
         var detail = c.getWidget(84, 24);
-        equipmentDetails = detail != null && !detail.isHidden();
+        equipmentDetails = (detail != null && !detail.isHidden())
+            || isVisible(119, 0) || isVisible(860, 0) || isVisible(214, 0);
         left = c.getViewportXOffset();
         top = c.getViewportYOffset();
         right = left + c.getViewportWidth();
@@ -734,8 +744,7 @@ final class PartyControls extends Overlay implements KeyListener, Hooks.Renderab
             ready = false;
             return;
         }
-        if (!ready && (c.getRealSkillLevel(Skill.HITPOINTS) != m.maxHp
-            || c.getBoostedSkillLevel(Skill.HITPOINTS) != m.hp)) {
+        if (!ready && c.getVarpValue(3999) != (int) m.id) {
             return;
         }
         if (!typing && !hotkeys.open) {
@@ -983,11 +992,8 @@ final class PartyControls extends Overlay implements KeyListener, Hooks.Renderab
         hideWidgetTree(c.getWidget(370,0));
         // Hide unused Chat Channel (161:43/50 / 707), Account Management (161:44/51 / 109),
         // and World Switcher (182:3 / 69) while keeping the Logout stone & Logout button intact as Save & Quit
-        hideTabWidget(c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_FRIENDS_CHAT_TAB));
-        hideTabWidget(c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_FRIENDS_CHAT_ICON));
         hideTabWidget(c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_IGNORES_TAB));
         hideTabWidget(c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_IGNORES_ICON));
-        hideTabWidget(c.getWidget(164, 38));
         hideTabWidget(c.getWidget(164, 39));
         hideWidgetTree(c.getWidget(707, 0));
         hideWidgetTree(c.getWidget(109, 0));
@@ -1022,7 +1028,7 @@ final class PartyControls extends Overlay implements KeyListener, Hooks.Renderab
 
         // Repurpose the Friends List stone label into single "Survivors" (option only, clear name so tooltip isn't doubled)
         Widget frTab = c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_FRIENDS_TAB);
-        build.locate(frTab,c.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_FRIENDS_CHAT_TAB));
+        build.locate();
         if (frTab != null) {
             frTab.setAction(0, "Survivors");
             frTab.setName("");

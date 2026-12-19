@@ -125,6 +125,8 @@ class ColonyProcessingSkillsPlugin(
         private const val VIAL_WATER = 227
         private const val BOW_STRING = 1777
         private const val FLAX = 1779
+        private const val WOOL = 1737
+        private const val BALL_OF_WOOL = 1759
         private const val FEATHER = 314
         private const val SHAFT = 52
         private const val HEADLESS = 53
@@ -227,11 +229,21 @@ class ColonyProcessingSkillsPlugin(
             }
         }
 
-        // Spinning wheels (Flax -> Bowstring)
+        // Spinning wheels (Wool -> Ball of wool, Flax -> Bow string)
         for (id in wheelIds.distinct()) {
             runCatching {
                 onObjOption(obj = id, option = "spin") {
-                    player.queue { spinFlax(this, player) }
+                    val p = player
+                    when {
+                        p.inventory.contains(WOOL) -> p.queue { spinWool(this, p) }
+                        p.inventory.contains(FLAX) -> p.queue { spinFlax(this, p) }
+                        else -> p.message("You need wool or flax to spin.")
+                    }
+                }
+            }
+            runCatching {
+                repo.bindItemOnObject(id, WOOL, -1) {
+                    player.queue { spinWool(this, player) }
                 }
             }
             runCatching {
@@ -475,6 +487,25 @@ class ColonyProcessingSkillsPlugin(
             p.addXp(Skills.SMITHING, spec.xpPerBar * cost)
             val name = runCatching { getItem(itemOut).name.lowercase() }.getOrDefault("item")
             p.message("You hammer $cost ${spec.name} bar(s) into a $name.")
+        }
+        p.animate(-1)
+    }
+
+    private suspend fun spinWool(task: QueueTask, p: Player) {
+        if (!p.inventory.contains(WOOL)) {
+            p.message("You need wool to spin into a ball of wool.")
+            return
+        }
+        while (p.inventory.contains(WOOL)) {
+            val slot = p.inventory.indexOfFirst { it?.id == WOOL }
+            if (slot < 0) break
+            p.animate(894)
+            task.wait(2)
+            if (p.inventory[slot]?.id != WOOL) break
+            if (!p.inventory.remove(item = WOOL, amount = 1, beginSlot = slot).hasSucceeded()) break
+            p.inventory.add(item = BALL_OF_WOOL, amount = 1, beginSlot = slot)
+            p.addXp(Skills.CRAFTING, 2.5)
+            p.message("You spin the sheeps wool into a nice ball of wool.")
         }
         p.animate(-1)
     }

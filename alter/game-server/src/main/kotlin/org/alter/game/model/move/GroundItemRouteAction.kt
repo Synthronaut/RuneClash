@@ -115,13 +115,15 @@ object GroundItemRouteAction {
             }
             add.items.forEach { it.item.attr.putAll(groundItem.attr) }
             val left = groundItem.amount - add.completed
-            val origRespawn = groundItem.respawnCycles
-            p.world.remove(groundItem)
             if (left > 0) {
-                groundItem.amount = left
+                val origRespawn = groundItem.respawnCycles
                 groundItem.respawnCycles = -1
+                p.world.remove(groundItem)
+                groundItem.amount = left
                 p.world.spawn(groundItem)
                 groundItem.respawnCycles = origRespawn
+            } else {
+                p.world.remove(groundItem)
             }
             p.playSound(2582)
             p.attr[GROUNDITEM_PICKUP_TRANSACTION] = WeakReference(add)

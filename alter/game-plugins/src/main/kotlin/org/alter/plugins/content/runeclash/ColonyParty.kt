@@ -77,6 +77,7 @@ internal class ColonyParty(private val observer:Player) {
         43,83,84,172,173,300,301,
         CacheManager.getVarbit(Varbit.USING_QUICK_PRAYERS).varp,
         CacheManager.getVarbit(Varbit.WEAPON_TYPE_VARBIT).varp,
+        CacheManager.getVarbit(5314).varp,
         CacheManager.getVarbit(Prayers.RIGOUR_UNLOCK_VARBIT).varp,
         CacheManager.getVarbit(Prayers.AUGURY_UNLOCK_VARBIT).varp,
         CacheManager.getVarbit(Prayers.PRESERVE_UNLOCK_VARBIT).varp,
@@ -92,6 +93,8 @@ internal class ColonyParty(private val observer:Player) {
         observer.runClientScript(CommonClientScripts.COMABT_LEVEL_SUMMARY,46661634,46661635,s.combatLevel)
         s.sendWeaponComponentInformation()
         syncedVarps.forEach{s.syncVarp(it)}
+        s.pendingSelectionSyncId = roster.focus.toInt()
+        ColonySkillGuides.refreshIfOpen(observer, s)
     }
     private fun applyBaseTether(enabled: Boolean, announce: Boolean) {
         wood.baseTether = enabled
@@ -141,6 +144,13 @@ internal class ColonyParty(private val observer:Player) {
         observer.setVarbit(Varbit.CLICK_THROUGH_TRANSPARENT_CHATBOX, 0)
         observer.setVarbit(Varbit.CHATBOX_UNLOCKED, 1)
         observer.setVarbit(Varbit.SHOW_WIKI_ENTITY_LOOKUP, 1)
+        observer.setVarbit(Varbit.DISABLE_XP_TILL_LEVEL_VARBIT, 0)
+        ColonySkillGuides.survivorMetaProvider = { p ->
+            party.firstOrNull { it.p === p }?.profile?.let {
+                ColonySkillGuides.SurvivorSkillMeta(it.affinity, it.focuses)
+            }
+        }
+        ColonySkillGuides.viewerResolver = { observer }
         if (observer.interfaces.displayMode != DisplayMode.RESIZABLE_NORMAL) {
             observer.toggleDisplayInterface(DisplayMode.RESIZABLE_NORMAL)
         }
@@ -190,10 +200,13 @@ internal class ColonyParty(private val observer:Player) {
             isPaused = { paused },
             onTogglePause = {
                 paused = !paused
-                party.forEach { if (paused) it.p.stopMovement() else it.start() }
-                if (!paused) wood.resume()
-                status = if (paused) "Orders paused" else "Resumed"
-                log.colony(if (paused) "Orders paused." else "Orders resumed.")
+                world.colonyPaused = paused
+                if (!paused) {
+                    party.forEach { it.start() }
+                    wood.resume()
+                }
+                status = if (paused) "Paused" else "Resumed"
+                log.colony(if (paused) "Game paused." else "Game resumed.")
             },
             onSave = {
                 if (saveDir == null) {
@@ -279,10 +292,83 @@ internal class ColonyParty(private val observer:Player) {
                 campaignTicks += n.toLong() * ColonyClock.TICKS_PER_DAY
                 persistence.tick(campaignTicks)
             },
+            onHandoff = { targetName, slot1Based, qty ->
+                val from = roster.current.p
+                val to = party.firstOrNull { it.p.username.equals(targetName, ignoreCase = true) }?.p
+                if (to == null) {
+                    log.warn("No survivor named '$targetName'.")
+                } else {
+                    when (val res = ColonyHandoff.give(from, to, slot1Based - 1, qty)) {
+                        is ColonyHandoff.Result.Success -> log.colony(res.message)
+                        is ColonyHandoff.Result.Failure -> log.warn(res.reason)
+                    }
+                }
+            },
+            onSwap = { targetName, mySlot1Based, theirSlot1Based ->
+                val from = roster.current.p
+                val to = party.firstOrNull { it.p.username.equals(targetName, ignoreCase = true) }?.p
+                if (to == null) {
+                    log.warn("No survivor named '$targetName'.")
+                } else {
+                    when (val res = ColonyHandoff.swap(from, mySlot1Based - 1, to, theirSlot1Based - 1)) {
+                        is ColonyHandoff.Result.Success -> log.colony(res.message)
+                        is ColonyHandoff.Result.Failure -> log.warn(res.reason)
+                    }
+                }
+            },
+            onSlayer = { subcmd ->
+                val s = roster.current.p
+                when (subcmd) {
+                    null, "status" -> {
+                        val task = ColonySkillGuides.getSlayerTask(s)
+                        val streak = s.attr[ColonySkillGuides.COLONY_SLAYER_STREAK_ATTR] ?: 0
+                        val pts = s.attr[ColonySkillGuides.COLONY_SLAYER_POINTS_ATTR] ?: 0
+                        if (task == null) {
+                            log.colony("<col=ffd382>${s.username}</col> has no Slayer task (Streak: $streak, Points: $pts). Use <col=ffd382>/slayer task</col>.")
+                        } else {
+                            log.colony("<col=ffd382>${s.username}</col> Slayer task: <col=7ce88c>${task.remaining}/${task.total} ${task.monster}</col> (${task.location}) | Streak: $streak | Points: $pts.")
+                        }
+                    }
+                    "task", "new", "assign" -> {
+                        val existing = ColonySkillGuides.getSlayerTask(s)
+                        if (existing != null) {
+                            log.warn("${s.username} already has a task: ${existing.remaining}/${existing.total} ${existing.monster}.")
+                        } else {
+                            val task = ColonySlayer.assignTask(s)
+                            log.colony("<col=ffd382>${s.username}</col> assigned Slayer task: <col=7ce88c>${task.total} ${task.monster}</col> (${task.location}).")
+                        }
+                    }
+                    "cancel", "skip" -> {
+                        log.colony(ColonySlayer.cancelTask(s))
+                    }
+                    else -> log.warn("Usage: /slayer [status|task|cancel]")
+                }
+            },
         )
         observer.setVarbit(Varbit.PK_PREVENT_SKULL, if (wood.baseTether) 1 else 0)
         world.colonyExamine = { p, id, type -> examine.handle(p, id, type) }
         world.colonyReturn = { p,entry -> travel.start(p,entry,campaignTicks) }
+        world.colonyItemOnSurvivor = { actor, target, slot, objId ->
+            val validActor = party.any { it.p === actor }
+            val validTarget = party.any { it.p === target }
+            if (!validActor || !validTarget) {
+                false
+            } else if (slot !in 0 until actor.inventory.capacity || actor.inventory[slot]?.id != objId) {
+                log.warn("Item moved before handoff.")
+                false
+            } else {
+                when (val res = ColonyHandoff.give(actor, target, slot)) {
+                    is ColonyHandoff.Result.Success -> {
+                        log.colony(res.message)
+                        true
+                    }
+                    is ColonyHandoff.Result.Failure -> {
+                        log.warn(res.reason)
+                        false
+                    }
+                }
+            }
+        }
         world.colonyPlayerAct = { p ->
             wood.interrupt(p)
             party.firstOrNull { it.p === p }?.let { m ->
@@ -461,9 +547,12 @@ internal class ColonyParty(private val observer:Player) {
             "stop"->{wood.interrupt(m.p);m.manual=true;m.halt("Idle");status=m.p.username+" stopped"}
             "pause"->{
                 paused=!paused
-                party.forEach{if(paused)it.p.stopMovement() else it.start()}
-                if(!paused)wood.resume()
-                status=if(paused)"Orders paused" else "Resumed"
+                world.colonyPaused=paused
+                if(!paused){
+                    party.forEach{it.start()}
+                    wood.resume()
+                }
+                status=if(paused)"Paused" else "Resumed"
             }
             "walk","patrol","explore"->{
                 wood.interrupt(m.p)
@@ -686,7 +775,9 @@ internal class ColonyParty(private val observer:Player) {
     }
     fun close(){
         world.planningSettlement=false
+        world.colonyPaused=false
         world.colonyReturn=null
+        world.colonyItemOnSurvivor=null
         world.colonyExamine=null
         world.colonyPlayerAct=null
         world.colonyBaseTetherToggle=null
@@ -702,6 +793,8 @@ internal class ColonyParty(private val observer:Player) {
         world.colonyNpcAttackMul=null
         world.colonyNpcDamageMul=null
         world.colonyNpcForceAggro=null
+        ColonySkillGuides.survivorMetaProvider=null
+        ColonySkillGuides.viewerResolver=null
         wood.close()
         saveWorld(true)
         settlement.close()

@@ -121,6 +121,7 @@ open class Player(world: World) : Pawn(world) {
     // body's panel updates go to that socket. Ordinary players still self-send.
     private var panelViewer: Player? = null
     var cameraDetached: Boolean = false
+    var pendingSelectionSyncId: Int = 0
     var controlledSurvivor: Player? = null
         set(value) {
             if (field === value) return
@@ -135,6 +136,8 @@ open class Player(world: World) : Pawn(world) {
                 }
                 if (prev.interfaces.close(162, 566) != -1) {
                     prev.write(IfCloseSub(interfaceId = 162, componentId = 566))
+                    prev.write(net.rsprot.protocol.game.outgoing.misc.player.TriggerOnDialogAbort)
+                    prev.interruptQueues()
                 }
                 prev.panelViewer = null
             }
@@ -287,9 +290,6 @@ open class Player(world: World) : Pawn(world) {
      * conditions if any logic may modify other [Pawn]s.
      */
     override fun cycle() {
-        var calculateWeight = false
-        var calculateBonuses = false
-
         if (pendingLogout) {
             /*
              * If a channel is suddenly inactive (disconnected), we don't to
@@ -331,6 +331,20 @@ open class Player(world: World) : Pawn(world) {
             }
             world.plugins.executeRegionEnter(this, tile.regionId)
         }
+        syncDirtyPanels()
+
+        if (timers.isNotEmpty) {
+            timerCycle()
+        }
+
+        hitsCycle()
+
+        syncDirtyVarpsAndSkills()
+    }
+
+    fun syncDirtyPanels() {
+        var calculateWeight = false
+        var calculateBonuses = false
         if (inventory.dirty) {
             val items = inventory.rawItems
             writePanel(
@@ -383,12 +397,10 @@ open class Player(world: World) : Pawn(world) {
             calculateBonuses()
         }
 
-        if (timers.isNotEmpty) {
-            timerCycle()
-        }
+        syncDirtyVarpsAndSkills()
+    }
 
-        hitsCycle()
-
+    private fun syncDirtyVarpsAndSkills() {
         for (i in 0 until varps.maxVarps) {
             if (varps.isDirty(i)) {
                 val varp = varps[i]
@@ -414,6 +426,12 @@ open class Player(world: World) : Pawn(world) {
                 )
                 getSkills().clean(i)
             }
+        }
+
+        if (pendingSelectionSyncId != 0) {
+            val token = pendingSelectionSyncId
+            pendingSelectionSyncId = 0
+            writePanel(VarpLarge(SELECTION_SYNC_VARP, token))
         }
     }
 
@@ -692,6 +710,8 @@ open class Player(world: World) : Pawn(world) {
             .toString()
 
     companion object {
+        const val SELECTION_SYNC_VARP = 3999
+
         /**
          * How many tiles a player can 'see' at a time, normally.
          */

@@ -22,7 +22,8 @@ class OpPlayerHandler : MessageHandler<OpPlayer> {
         // The index of the option in the player's option array.
         val optionIndex = option - 1
 
-        val actor = client.controlledSurvivor ?: client
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
 
         if (!actor.lock.canPlayerInteract()) {
             return

@@ -21,7 +21,8 @@ class IfButtonTHandler : MessageHandler<IfButtonT> {
         val toSlot = message.targetSub
         val toItemId = message.targetObj
 
-        val actor = client.controlledSurvivor ?: client
+        if (client.world.colonyMode && client.world.isColonyFrozen) return
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         // Spells originate at a spellbook component, not an inventory slot.
         if (fromInterfaceId == 218) {
             if (toInterfaceId != 149 || toComponent != 0 || toSlot !in 0 until actor.inventory.capacity ||

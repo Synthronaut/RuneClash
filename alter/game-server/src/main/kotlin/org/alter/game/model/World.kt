@@ -658,7 +658,10 @@ class World(val gameContext: GameContext, val devContext: DevContext) {
     var colonyDepleteNpc: ((Npc) -> Unit)? = null
     val colonyMode = java.lang.Boolean.getBoolean("colony")
     var planningSettlement = false
+    var colonyPaused = false
+    val isColonyFrozen: Boolean get() = planningSettlement || colonyPaused
     var colonyReturn: ((Player, Int) -> Unit)? = null
+    var colonyItemOnSurvivor: ((Player, Player, Int, Int) -> Boolean)? = null
     fun sendExamine(
         p: Player,
         id: Int,

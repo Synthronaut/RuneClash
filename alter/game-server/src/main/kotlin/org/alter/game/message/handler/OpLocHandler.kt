@@ -23,10 +23,10 @@ class OpLocHandler : MessageHandler<OpLoc> {
         client: Client,
         message: OpLoc,
     ) {
-        if(client.world.colonyMode && (client.world.planningSettlement ||
+        if(client.world.colonyMode && (client.world.isColonyFrozen ||
             message.id in org.alter.game.model.region.Chunk.houseFamily))return
         // NOTE: OP3 used to just be Ground Item action 3
-        val actor = client.controlledSurvivor ?: client
+        val actor = if (client.world.colonyMode) client.controlledSurvivor ?: return else client
         /*
          * If tile is too far away, don't process it.
          */

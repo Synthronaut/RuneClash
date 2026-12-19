@@ -70,7 +70,7 @@ object MagicCombatFormula : CombatFormula {
         target: Pawn,
         specialAttackMultiplier: Double,
     ): Double {
-        val attack = getAttackRoll(pawn)
+        val attack = (getAttackRoll(pawn) * specialAttackMultiplier).toInt()
         val defence =
             if (target is Player) {
                 getDefenceRoll(target)
@@ -99,7 +99,15 @@ object MagicCombatFormula : CombatFormula {
         var hit = spell?.maxHit?.toDouble() ?: 1.0
         if (pawn is Player) {
             val magic = pawn.getSkills().getCurrentLevel(Skills.MAGIC)
-            if (pawn.hasEquipped(
+            val weaponId = pawn.getEquipment(EquipmentType.WEAPON)?.id
+            val isShadow = weaponId != null && weaponId in CombatConfigs.TUMEKENS_SHADOW_IDS
+            if (isShadow) {
+                hit = Math.floor(magic / 3.0) + 1.0
+            } else if (weaponId != null && weaponId in CombatConfigs.SANGUINESTI_STAFF_IDS) {
+                hit = Math.floor(magic / 3.0) - 1.0
+            } else if (weaponId != null && weaponId in CombatConfigs.ACCURSED_SCEPTRE_IDS) {
+                hit = Math.floor(magic / 3.0) - 6.0
+            } else if (pawn.hasEquipped(
                     EquipmentType.WEAPON,
                     "item.trident_of_the_seas",
                     "item.trident_of_the_seas_e",
@@ -115,7 +123,9 @@ object MagicCombatFormula : CombatFormula {
                 hit += 3
             }
 
-            var multiplier = 1.0 + (pawn.getMagicDamageBonus() / 100.0)
+            val rawDmgBonus = pawn.getMagicDamageBonus().toDouble()
+            val effectiveDmgBonus = if (isShadow) minOf(100.0, rawDmgBonus * 3.0) else rawDmgBonus
+            var multiplier = 1.0 + (effectiveDmgBonus / 100.0)
 
             if (pawn.hasEquipped(
                     EquipmentType.AMULET,
@@ -167,7 +177,7 @@ object MagicCombatFormula : CombatFormula {
             hit = Math.floor(hit)
         }
 
-        hit *= getDamageDealMultiplier(pawn)
+        hit *= getDamageDealMultiplier(pawn) * specialAttackMultiplier
         hit = Math.floor(hit)
 
         return hit.toInt()
@@ -299,7 +309,14 @@ object MagicCombatFormula : CombatFormula {
     }
 
     private fun getEquipmentAttackBonus(pawn: Pawn): Double {
-        return pawn.getBonus(BonusSlot.ATTACK_MAGIC).toDouble()
+        val base = pawn.getBonus(BonusSlot.ATTACK_MAGIC).toDouble()
+        if (pawn is Player) {
+            val weaponId = pawn.getEquipment(EquipmentType.WEAPON)?.id
+            if (weaponId != null && weaponId in CombatConfigs.TUMEKENS_SHADOW_IDS) {
+                return base * 3.0
+            }
+        }
+        return base
     }
 
     private fun getEquipmentDefenceBonus(target: Pawn): Double {
