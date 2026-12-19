@@ -104,6 +104,21 @@ The historical batches below have been included in source control. Check with ot
 The entries below preserve earlier observations. Their pending commit lists and lock notes are historical.
 
 ## 4. Handoff Log
+- **2026-12-19 02:34 PM (Gemini):** Fixed all **Magic, Vengeance, Ancient Magicks, Curses, Hearts, Venom, Antifire/Dragonfire, & Food-Facing** gaps in the rev 243 sandbox (`upgrade/alter-243`; live rev 228 and all 6 Construction files untouched).
+  - **Core fixes:**
+    1. `MagicSpells.kt`: changed `canCast` level check from `getBaseLevel(Skills.MAGIC)` to `getCurrentLevel(Skills.MAGIC)` so Magic boosts unlock higher spells and drains restrict casting.
+    2. `Foods.kt`: removed `p.resetFacePawn()` on eat so eating mid-combat keeps facing your target.
+    3. `Poison.kt`, `PoisonPluginPlugin.kt`, `mechanics/poison/PawnExt.kt`, `ColonyPotionsPlugin.kt`: `Poison.isImmune` now respects active antipoison immunity (`POISON_TICKS_LEFT_ATTR < 0`); added escalating **Venom** (`6 -> 8 -> ... -> 20` every `30` ticks via `VENOM_TIMER`, `HitType.VENOM`, venom orb); ordinary antipoison/superantipoison/antidote/sanfew downgrade active Venom to Poison `6`, while Anti-venom / Anti-venom+ / Extended anti-venom+ cure Venom completely and grant venom immunity (`VENOM_IMMUNITY_TICKS_ATTR`).
+  - **New [ColonyMagicEffectsPlugin.kt](upgrade/alter-243/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyMagicEffectsPlugin.kt) + hooks:**
+    - **Lunar Vengeance:** lvl 94 Magic, runes (`4 Astral, 2 Death, 10 Earth`), `50`-tick (30s) cooldown, varbit `2450`, **75% recoil** wired in `combat/PawnExt.kt` (`"Taste vengeance!"`), cleared on death.
+    - **Imbued Heart (`20724`) & Saturated Heart (`27641`):** `+10%+1` (`700`-tick CD) / `+10%+4` (`500`-tick CD + divine Magic lock).
+    - **Standard Curses & Freezes (`Confuse`, `Weaken`, `Curse`, `Vulnerability`, `Enfeeble`, `Stun`, `Bind`, `Snare`, `Entangle`):** routed cleanly inside `CombatSpellsPlugin.kt` (zero duplicate spell bindings — caught `Spell is already bound` errors in test log).
+    - **Ancient Magicks & Sanguinesti (`MagicCombatStrategy.kt`):** Ice freeze (`8/16/24/32` ticks + freeze immunity), Blood 25% heal, Smoke poison (`2/4`), Shadow Attack drain (`10%/15%`), 3×3 Burst/Barrage AoE splash (up to 8 nearby NPCs), Sanguinesti 1/6 chance 50% heal.
+    - **Dragonfire mitigation (`ColonyMagicEffects.mitigateDragonfire`):** `0` with Super Antifire or Shield+Antifire, capped `10` with Shield or Antifire alone, raw `65` with neither.
+  - **In-engine server tests (rev 243 sandbox, separate JVMs):** `ColonyMagicAndDebuffsTest` **5/5 PASS** (`-Dcolony.port=43633`, 0 duplicate spell errors), `ColonyConsumablesTest` **3/3 PASS** (`-Dcolony.port=43631`, 0 failures, 0 errors).
+  - **Built sandbox server jar (copied cleanly; `ColonyLocal.jar` unchanged at `930F3E8A05F0B940F4010193757904D3967BEE4F184E100D833F5A3989ECEBE5`):**
+    - `upgrade/rsprox/colony/game-server-0.0.5-all.jar`: `78,603,244` bytes, SHA-256 `13434E1D0D03C73B59D422BCF08FB3EA7F3105562C4D6FD1752E833A285323BA`.
+  - **Live native client test:** Pending user play-test via `Play Survival 243 (Sandbox)`.
 - **2026-12-19 02:23 PM (Gemini):** Completed **Consumables, Buffs/Debuffs, & Stat Decay Overhaul** in the rev 243 sandbox (`upgrade/alter-243`; live rev 228 and all 6 Construction files untouched).
   - **Root-cause bugs fixed:**
     1. Added missing stat boost decay (`100` ticks, `150` with `Preserve`), drained stat recovery (`100` ticks, `50` with `Rapid Restore`), passive HP regen (`100` ticks, `50` with `Rapid Heal`), `DIVINE_POTION_TIMER` (500-tick lock + reset on expiry), `ANTIFIRE_TIMER` (decrement + 50-tick warning + expiry), `STAMINA_BOOST` expiry varbit `25`, `PRAYER_REGEN_TIMER`, `MENAPHITE_REMEDY_TIMER`, and `DELAYED_HEAL_TIMER` in new [ColonyStatDecayPlugin.kt](upgrade/alter-243/game-plugins/src/main/kotlin/org/alter/plugins/content/runeclash/ColonyStatDecayPlugin.kt) (initialized on survivor spawn in `ColonyRoster.kt` and cleared on death).
